@@ -43,12 +43,13 @@ export function normalizeSubscriptionInput(rawUrl) {
 
 // Subconverter carries its INI config URL in `config`; sublink-worker rule
 // options are only meaningful when that URL explicitly contains them.
+import { parseProxyRoutes } from './proxyRouteService.js';
 function readRuleParams(config) {
     if (!config || !config.includes('://')) return {};
     try {
         const url = new URL(config);
         const result = {};
-        for (const key of ['selectedRules', 'customRules', 'group_by_country', 'include_auto_select', 'lang', 'keywordEmoji', 'keywordDomains', 'ipMask', 'customGroups', 'groupOverrides']) {
+        for (const key of ['selectedRules', 'customRules', 'group_by_country', 'include_auto_select', 'lang', 'keywordEmoji', 'keywordDomains', 'ipMask', 'customGroups', 'groupOverrides', 'proxyRoutes']) {
             const value = url.searchParams.get(key);
             if (value !== null) result[key] = value;
         }
@@ -92,7 +93,7 @@ export function createSubconverterCompat({ app }) {
         }
         // Rule params may also arrive on the /sub request itself (EDT panels).
         // Config-URL values take precedence; fall back to the direct query.
-        for (const key of ['selectedRules', 'customRules', 'group_by_country', 'include_auto_select', 'customGroups', 'groupOverrides']) {
+        for (const key of ['selectedRules', 'customRules', 'group_by_country', 'include_auto_select', 'customGroups', 'groupOverrides', 'proxyRoutes']) {
             if (configParams[key] !== undefined) continue;
             const value = c.req.query(key);
             if (value) internalUrl.searchParams.set(key, value);
@@ -104,6 +105,8 @@ export function createSubconverterCompat({ app }) {
         if (keywordDomains) internalUrl.searchParams.set('keywordDomains', keywordDomains);
         const ipMask = c.req.query('ipMask');
         if (ipMask) internalUrl.searchParams.set('ipMask', ipMask);
+        const proxyRoutes = c.req.query('proxyRoutes');
+        if (proxyRoutes) internalUrl.searchParams.set('proxyRoutes', proxyRoutes);
         const customGroups = c.req.query('customGroups');
         if (customGroups) internalUrl.searchParams.set('customGroups', customGroups);
         const groupOverrides = c.req.query('groupOverrides');

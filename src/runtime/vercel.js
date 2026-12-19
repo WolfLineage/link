@@ -11,7 +11,9 @@ export function createVercelRuntime(env = process.env) {
         logger: console,
         config: {
             configTtlSeconds: undefined,
-            shortLinkTtlSeconds: null
+            shortLinkTtlSeconds: null,
+            proxyRouteSecrets: env.PROXY_ROUTE_SECRETS || '',
+            proxyRouteUuid: env.UUID || 'voxy-route'
         }
     };
 }

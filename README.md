@@ -69,6 +69,26 @@ Sing-Box（含 1.11 / 1.12 / 1.14 多版本适配）• Clash / Clash.Meta (Miho
 - **节点改名**：按关键词对节点名添加 emoji 或替换关键词（add / replace 两种模式）
 - **关键词域名池**：按关键词把域名分配给不同节点组，支持随机分配
 - **IP 隐藏**：把订阅中的节点 IP 替换为域名，保护真实 IP
+- **地区反代路由**：按节点地区关键词选用对应反代，账号密码只保存在服务端变量 `PROXY_ROUTE_SECRETS`，socks5/http/https/turn/sstp 凭据以加密 token 形式进入 EDT path；`proxyip` 受 EDT 原生语法限制需使用你自己的别名域名（不要写真实 IP），表单里只写地区关键词与路由 ID
+
+### 地区反代路由配置
+
+1. 在 Worker 环境变量中设置 `PROXY_ROUTE_SECRETS`（每行一条，或 JSON 对象）：
+
+   ```text
+   hk-proxy=proxyip://hk-proxy.example.com:443        # 填你自己的别名域名，不要写真 IP
+   us-socks=socks5://user:pass@us-socks.example.com:1080
+   ```
+
+2. 在网页「通用设置」填写公开映射（只含路由 ID，不含地址）：
+
+   ```text
+   HK=hk-proxy
+   US=us-socks
+   JP=jp-proxy,global
+   ```
+
+3. 生成订阅后：socks5/http/https/turn/sstp 的账号密码不会出现在客户端配置中；Clash / SingBox / Surge / Xray 输出均不暴露明文凭据。`proxyip` 因 EDT 原生路径语法必须出现反代域名，请用你自己的别名域名，不要写真实 IP。配合 IP 隐藏可得到 `<hex>.g06.sslip.io` 形式的 server 域名。
 
 ### 配置与使用体验
 

@@ -110,7 +110,8 @@ export class SingboxConfigBuilder extends BaseConfigBuilder {
         if (proxy.type === 'anytls' && this.singboxVersion === '1.11') return null;
 
         // Create a shallow copy to avoid mutating the original
-        const sanitized = { ...proxy };
+        const { __proxyRouteRawTag: _rawTag, ...sanitizedBase } = proxy;
+        const sanitized = { ...sanitizedBase };
 
         // URI and Clash inputs use Mihomo's kebab-case names, while sing-box
         // rejects those keys and requires its native snake_case options.

@@ -47,89 +47,90 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
     }
 
     convertProxy(proxy) {
+        const { __proxyRouteRawTag: _rawTag, ...source } = proxy;
         let surgeProxy;
-        switch (proxy.type) {
+        switch (source.type) {
             case 'shadowsocks':
-                surgeProxy = `${proxy.tag} = ss, ${proxy.server}, ${proxy.server_port}, encrypt-method=${proxy.method}, password=${proxy.password}`;
+                surgeProxy = `${source.tag} = ss, ${source.server}, ${source.server_port}, encrypt-method=${source.method}, password=${source.password}`;
                 break;
             case 'vmess':
-                surgeProxy = `${proxy.tag} = vmess, ${proxy.server}, ${proxy.server_port}, username=${proxy.uuid}`;
-                if (proxy.alter_id == 0) {
+                surgeProxy = `${source.tag} = vmess, ${source.server}, ${source.server_port}, username=${source.uuid}`;
+                if (source.alter_id == 0) {
                     surgeProxy += ', vmess-aead=true';
                 }
-                if (proxy.tls?.enabled) {
+                if (source.tls?.enabled) {
                     surgeProxy += ', tls=true';
-                    if (proxy.tls.server_name) {
-                        surgeProxy += `, sni=${proxy.tls.server_name}`;
+                    if (source.tls.server_name) {
+                        surgeProxy += `, sni=${source.tls.server_name}`;
                     }
-                    if (proxy.tls.insecure) {
+                    if (source.tls.insecure) {
                         surgeProxy += ', skip-cert-verify=true';
                     }
-                    if (proxy.tls.alpn) {
-                        surgeProxy += `, alpn=${proxy.tls.alpn.join(',')}`;
+                    if (source.tls.alpn) {
+                        surgeProxy += `, alpn=${source.tls.alpn.join(',')}`;
                     }
                 }
-                if (proxy.transport?.type === 'ws') {
-                    surgeProxy += `, ws=true, ws-path=${proxy.transport.path}`;
-                    if (proxy.transport.headers) {
-                        surgeProxy += `, ws-headers=Host:${proxy.transport.headers.host}`;
+                if (source.transport?.type === 'ws') {
+                    surgeProxy += `, ws=true, ws-path=${source.transport.path}`;
+                    if (source.transport.headers) {
+                        surgeProxy += `, ws-headers=Host:${source.transport.headers.host}`;
                     }
-                } else if (proxy.transport?.type === 'grpc') {
-                    surgeProxy += `, grpc-service-name=${proxy.transport.service_name}`;
+                } else if (source.transport?.type === 'grpc') {
+                    surgeProxy += `, grpc-service-name=${source.transport.service_name}`;
                 }
                 break;
             case 'trojan':
-                surgeProxy = `${proxy.tag} = trojan, ${proxy.server}, ${proxy.server_port}, password=${proxy.password}`;
-                if (proxy.tls?.server_name) {
-                    surgeProxy += `, sni=${proxy.tls.server_name}`;
+                surgeProxy = `${source.tag} = trojan, ${source.server}, ${source.server_port}, password=${source.password}`;
+                if (source.tls?.server_name) {
+                    surgeProxy += `, sni=${source.tls.server_name}`;
                 }
-                if (proxy.tls?.insecure) {
+                if (source.tls?.insecure) {
                     surgeProxy += ', skip-cert-verify=true';
                 }
-                if (proxy.tls?.alpn) {
-                    surgeProxy += `, alpn=${proxy.tls.alpn.join(',')}`;
+                if (source.tls?.alpn) {
+                    surgeProxy += `, alpn=${source.tls.alpn.join(',')}`;
                 }
-                if (proxy.transport?.type === 'ws') {
-                    surgeProxy += `, ws=true, ws-path=${proxy.transport.path}`;
-                    if (proxy.transport.headers) {
-                        surgeProxy += `, ws-headers=Host:${proxy.transport.headers.host}`;
+                if (source.transport?.type === 'ws') {
+                    surgeProxy += `, ws=true, ws-path=${source.transport.path}`;
+                    if (source.transport.headers) {
+                        surgeProxy += `, ws-headers=Host:${source.transport.headers.host}`;
                     }
-                } else if (proxy.transport?.type === 'grpc') {
-                    surgeProxy += `, grpc-service-name=${proxy.transport.service_name}`;
+                } else if (source.transport?.type === 'grpc') {
+                    surgeProxy += `, grpc-service-name=${source.transport.service_name}`;
                 }
                 break;
             case 'hysteria2':
-                surgeProxy = `${proxy.tag} = hysteria2, ${proxy.server}, ${proxy.server_port}, password=${proxy.password}`;
-                if (proxy.tls?.server_name) {
-                    surgeProxy += `, sni=${proxy.tls.server_name}`;
+                surgeProxy = `${source.tag} = hysteria2, ${source.server}, ${source.server_port}, password=${source.password}`;
+                if (source.tls?.server_name) {
+                    surgeProxy += `, sni=${source.tls.server_name}`;
                 }
-                if (proxy.tls?.insecure) {
+                if (source.tls?.insecure) {
                     surgeProxy += ', skip-cert-verify=true';
                 }
-                if (proxy.tls?.alpn) {
-                    surgeProxy += `, alpn=${proxy.tls.alpn.join(',')}`;
+                if (source.tls?.alpn) {
+                    surgeProxy += `, alpn=${source.tls.alpn.join(',')}`;
                 }
                 break;
             case 'tuic':
-                surgeProxy = `${proxy.tag} = tuic, ${proxy.server}, ${proxy.server_port}, password=${proxy.password}, uuid=${proxy.uuid}`;
-                if (proxy.tls?.server_name) {
-                    surgeProxy += `, sni=${proxy.tls.server_name}`;
+                surgeProxy = `${source.tag} = tuic, ${source.server}, ${source.server_port}, password=${source.password}, uuid=${source.uuid}`;
+                if (source.tls?.server_name) {
+                    surgeProxy += `, sni=${source.tls.server_name}`;
                 }
-                if (proxy.tls?.alpn) {
-                    surgeProxy += `, alpn=${proxy.tls.alpn.join(',')}`;
+                if (source.tls?.alpn) {
+                    surgeProxy += `, alpn=${source.tls.alpn.join(',')}`;
                 }
-                if (proxy.tls?.insecure) {
+                if (source.tls?.insecure) {
                     surgeProxy += ', skip-cert-verify=true';
                 }
-                if (proxy.congestion_control) {
-                    surgeProxy += `, congestion-controller=${proxy.congestion_control}`;
+                if (source.congestion_control) {
+                    surgeProxy += `, congestion-controller=${source.congestion_control}`;
                 }
-                if (proxy.udp_relay_mode) {
-                    surgeProxy += `, udp-relay-mode=${proxy.udp_relay_mode}`;
+                if (source.udp_relay_mode) {
+                    surgeProxy += `, udp-relay-mode=${source.udp_relay_mode}`;
                 }
                 break;
             default:
-                surgeProxy = `# ${proxy.tag} - Unsupported proxy type: ${proxy.type}`;
+                surgeProxy = `# ${source.tag} - Unsupported proxy type: ${source.type}`;
         }
         return surgeProxy;
     }

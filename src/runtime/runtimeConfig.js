@@ -40,7 +40,9 @@ export function normalizeRuntime(runtime = {}) {
         logger: runtime.logger ?? console,
         config: {
             configTtlSeconds: runtime.config?.configTtlSeconds ?? DEFAULTS.configTtlSeconds,
-            shortLinkTtlSeconds: runtime.config?.shortLinkTtlSeconds ?? null
+            shortLinkTtlSeconds: runtime.config?.shortLinkTtlSeconds ?? null,
+            proxyRouteSecrets: runtime.config?.proxyRouteSecrets ?? '',
+            proxyRouteUuid: runtime.config?.proxyRouteUuid ?? 'voxy-route'
         }
     };
 }

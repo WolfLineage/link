@@ -20,6 +20,7 @@ import { parseKeywordEmojiRules } from '../services/keywordEmojiService.js';
 import { applyIpMaskToUriText } from '../services/ipMaskService.js';
 import { parseCustomGroups } from '../services/customGroupService.js';
 import { parseGroupOverrides } from '../services/groupOverrideService.js';
+import { parseProxyRoutes, parseProxyRouteSecrets, applyProxyRoutesToUriText } from '../services/proxyRouteService.js';
 import { ServiceError, MissingDependencyError } from '../services/errors.js';
 import { normalizeRuntime } from '../runtime/runtimeConfig.js';
 import { PREDEFINED_RULE_SETS, SING_BOX_CONFIG, SING_BOX_CONFIG_V1_11, generateSubconverterConfig } from '../config/index.js';
@@ -124,6 +125,11 @@ export function createApp(bindings = {}) {
             builder.setCustomGroups(parseCustomGroups(c.req.query('customGroups')));
             builder.setGroupOverrides(parseGroupOverrides(c.req.query('groupOverrides')));
             builder.setIpMask(c.req.query('ipMask'));
+            builder.setProxyRoutes(
+                parseProxyRoutes(c.req.query('proxyRoutes')),
+                parseProxyRouteSecrets(runtime.config.proxyRouteSecrets),
+                runtime.config.proxyRouteUuid
+            );
             await builder.build();
             const userinfo = builder.getSubscriptionUserinfo();
             if (userinfo) {
@@ -177,6 +183,11 @@ export function createApp(bindings = {}) {
             builder.setCustomGroups(parseCustomGroups(c.req.query('customGroups')));
             builder.setGroupOverrides(parseGroupOverrides(c.req.query('groupOverrides')));
             builder.setIpMask(c.req.query('ipMask'));
+            builder.setProxyRoutes(
+                parseProxyRoutes(c.req.query('proxyRoutes')),
+                parseProxyRouteSecrets(runtime.config.proxyRouteSecrets),
+                runtime.config.proxyRouteUuid
+            );
             await builder.build();
             const userinfo = builder.getSubscriptionUserinfo();
             const headers = { 'Content-Type': 'text/yaml; charset=utf-8' };
@@ -225,6 +236,11 @@ export function createApp(bindings = {}) {
             builder.setCustomGroups(parseCustomGroups(c.req.query('customGroups')));
             builder.setGroupOverrides(parseGroupOverrides(c.req.query('groupOverrides')));
             builder.setIpMask(c.req.query('ipMask'));
+            builder.setProxyRoutes(
+                parseProxyRoutes(c.req.query('proxyRoutes')),
+                parseProxyRouteSecrets(runtime.config.proxyRouteSecrets),
+                runtime.config.proxyRouteUuid
+            );
             builder.setSubscriptionUrl(c.req.url);
             await builder.build();
 
@@ -325,7 +341,14 @@ export function createApp(bindings = {}) {
         }
 
         const ipMaskEnabled = c.req.query('ipMask') === 'true';
-        const finalString = applyIpMaskToUriText(finalProxyList.join('\n'), ipMaskEnabled);
+        let finalUriText = applyIpMaskToUriText(finalProxyList.join('\n'), ipMaskEnabled);
+        finalUriText = applyProxyRoutesToUriText(
+            finalUriText,
+            parseProxyRoutes(c.req.query('proxyRoutes')),
+            parseProxyRouteSecrets(runtime.config.proxyRouteSecrets),
+            runtime.config.proxyRouteUuid
+        );
+        const finalString = finalUriText;
         if (!finalString) {
             return c.text('Missing config parameter', 400);
         }

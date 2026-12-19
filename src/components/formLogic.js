@@ -87,6 +87,7 @@ export const formLogicFn = (t) => {
             keywordDomains: '',
             keywordEmoji: '',
             ipMask: false,
+            proxyRoutes: '',
             includeAutoSelect: true,
             enableClashUI: false,
             externalController: '',
@@ -141,6 +142,7 @@ export const formLogicFn = (t) => {
                 this.keywordDomains = localStorage.getItem('keywordDomains') || '';
                 this.keywordEmoji = localStorage.getItem('keywordEmoji') || '';
                 this.ipMask = localStorage.getItem('ipMask') === 'true';
+                this.proxyRoutes = localStorage.getItem('proxyRoutes') || '';
                 this.includeAutoSelect = localStorage.getItem('includeAutoSelect') !== 'false';
                 this.enableClashUI = localStorage.getItem('enableClashUI') === 'true';
                 this.externalController = localStorage.getItem('externalController') || '';
@@ -211,6 +213,7 @@ export const formLogicFn = (t) => {
                 this.$watch('keywordDomains', val => localStorage.setItem('keywordDomains', val));
                 this.$watch('keywordEmoji', val => localStorage.setItem('keywordEmoji', val));
                 this.$watch('ipMask', val => localStorage.setItem('ipMask', val));
+                this.$watch('proxyRoutes', val => localStorage.setItem('proxyRoutes', val));
                 this.$watch('selectedPredefinedRule', val => localStorage.setItem('selectedPredefinedRule', val));
                 this.$watch('selectedRules', val => localStorage.setItem('selectedRules', JSON.stringify(val)), { deep: true });
                 this.$watch('includeAutoSelect', val => localStorage.setItem('includeAutoSelect', val));
@@ -231,7 +234,7 @@ export const formLogicFn = (t) => {
 
                 // Auto-save current preset whenever a config field changes.
                 const presetFields = [
-                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask',
+                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'proxyRoutes',
                     'includeAutoSelect', 'enableClashUI', 'externalController', 'externalUiDownloadUrl',
                     'configType', 'configEditor', 'customUA', 'customShortCode',
                     'selectedPredefinedRule', 'selectedRules'
@@ -259,6 +262,7 @@ export const formLogicFn = (t) => {
                     keywordDomains: this.keywordDomains,
                     keywordEmoji: this.keywordEmoji,
                     ipMask: this.ipMask,
+                    proxyRoutes: this.proxyRoutes,
                     includeAutoSelect: this.includeAutoSelect,
                     enableClashUI: this.enableClashUI,
                     externalController: this.externalController,
@@ -283,7 +287,7 @@ export const formLogicFn = (t) => {
             _applySnapshot(snap) {
                 if (!snap) return;
                 const fields = [
-                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask',
+                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'proxyRoutes',
                     'includeAutoSelect', 'enableClashUI', 'externalController', 'externalUiDownloadUrl',
                     'configType', 'configEditor', 'customUA', 'customShortCode',
                     'selectedPredefinedRule', 'selectedRules'
@@ -413,14 +417,11 @@ export const formLogicFn = (t) => {
                     const customRules = customRulesInput && customRulesInput.value ? JSON.parse(customRulesInput.value) : [];
                     if (Array.isArray(customRules) && customRules.length > 0) {
                         params.append('customRules', JSON.stringify(customRules));
-                    params.append('customGroups', JSON.stringify(customGroups));
-                    params.append('groupOverrides', JSON.stringify(groupOverrides));
                     }
                     const customGroupsInput = document.querySelector('input[name="customGroups"]');
                     const customGroups = customGroupsInput && customGroupsInput.value ? JSON.parse(customGroupsInput.value) : [];
                     if (Array.isArray(customGroups) && customGroups.length > 0) {
                         params.append('customGroups', JSON.stringify(customGroups));
-                    params.append('groupOverrides', JSON.stringify(groupOverrides));
                     }
                     const groupOverridesInput = document.querySelector('input[name="groupOverrides"]');
                     const groupOverrides = groupOverridesInput && groupOverridesInput.value ? JSON.parse(groupOverridesInput.value) : [];
@@ -443,6 +444,7 @@ export const formLogicFn = (t) => {
                     params.append('keywordEmoji', this.keywordEmoji.trim());
                 }
                 if (this.ipMask) params.append('ipMask', 'true');
+                if (this.proxyRoutes && this.proxyRoutes.trim()) params.append('proxyRoutes', this.proxyRoutes.trim());
 
                 // Include lang parameter so subconverter gets correct group names
                 const appLang = window.APP_LANG || 'zh-CN';
@@ -611,6 +613,7 @@ export const formLogicFn = (t) => {
                     if (this.keywordDomains && this.keywordDomains.trim()) params.append('keywordDomains', this.keywordDomains.trim());
                     if (this.keywordEmoji && this.keywordEmoji.trim()) params.append('keywordEmoji', this.keywordEmoji.trim());
                     if (this.ipMask) params.append('ipMask', 'true');
+                    if (this.proxyRoutes && this.proxyRoutes.trim()) params.append('proxyRoutes', this.proxyRoutes.trim());
                     if (!this.includeAutoSelect) params.append('include_auto_select', 'false');
                     if (this.enableClashUI) params.append('enable_clash_ui', 'true');
                     if (this.externalController) params.append('external_controller', this.externalController);
@@ -883,6 +886,7 @@ export const formLogicFn = (t) => {
                 if (params.has('keywordDomains')) this.keywordDomains = params.get('keywordDomains') || '';
                 if (params.has('keywordEmoji')) this.keywordEmoji = params.get('keywordEmoji') || '';
                 if (params.has('ipMask')) this.ipMask = params.get('ipMask') === 'true';
+                if (params.has('proxyRoutes')) this.proxyRoutes = params.get('proxyRoutes') || '';
                 this.includeAutoSelect = params.get('include_auto_select') !== 'false';
                 this.enableClashUI = params.get('enable_clash_ui') === 'true';
 

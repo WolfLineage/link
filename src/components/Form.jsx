@@ -239,6 +239,22 @@ export const Form = (props) => {
                 </p>
               </div>
 
+              <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30">
+                <label class="flex items-center gap-2 mb-2">
+                  <i class="fas fa-route text-gray-400"></i>
+                  <span class="font-medium text-gray-700 dark:text-gray-300">地区反代路由 (Proxy Routes)</span>
+                </label>
+                <textarea
+                  x-model="proxyRoutes"
+                  rows="4"
+                  placeholder={'HK=hk-proxy\nUS=us-socks\nsg=sg-proxy,global'}
+                  class="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono"
+                />
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
+                  每行一条：地区关键词=路由ID[,fallback|global]。这里只写路由 ID，真实反代地址/凭据由服务端变量 PROXY_ROUTE_SECRETS 保存，不会出现在订阅配置中。
+                </p>
+              </div>
+
               <label class="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30 hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors cursor-pointer">
                 <span class="font-medium text-gray-700 dark:text-gray-300">隐藏节点真实 IP (IP Mask)</span>
                 <div class="relative inline-flex items-center cursor-pointer">
