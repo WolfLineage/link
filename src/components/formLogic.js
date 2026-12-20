@@ -173,7 +173,7 @@ export const formLogicFn = (t) => {
                 this.groupByCountry = localStorage.getItem('groupByCountry') === 'true';
                 this.keywordDomains = localStorage.getItem('keywordDomains') || '';
                 this.keywordDomainRows = textToRows(this.keywordDomains);
-                this.keywordEmoji = localStorage.getItem('keywordEmoji') || '';
+                this.keywordEmoji = (localStorage.getItem('keywordEmoji') || '').replace(/\bJR(?=\s+(?:add|replace|$))/gi, 'JP');
                 this.keywordEmojiRows = textToRows(this.keywordEmoji);
                 this.ipMask = localStorage.getItem('ipMask') === 'true';
                 this.proxyRoutes = localStorage.getItem('proxyRoutes') || '';
@@ -1003,7 +1003,7 @@ export const formLogicFn = (t) => {
                 // Extract other parameters
                 this.groupByCountry = params.get('group_by_country') === 'true';
                 if (params.has('keywordDomains')) { this.keywordDomains = params.get('keywordDomains') || ''; this.keywordDomainRows = textToRows(this.keywordDomains); }
-                if (params.has('keywordEmoji')) { this.keywordEmoji = params.get('keywordEmoji') || ''; this.keywordEmojiRows = textToRows(this.keywordEmoji); }
+                if (params.has('keywordEmoji')) { this.keywordEmoji = (params.get('keywordEmoji') || '').replace(/\bJR(?=\s+(?:add|replace|$))/gi, 'JP'); this.keywordEmojiRows = textToRows(this.keywordEmoji); }
                 if (params.has('ipMask')) this.ipMask = params.get('ipMask') === 'true';
                 if (params.has('proxyRoutes')) {
                     this.proxyRoutes = params.get('proxyRoutes') || '';

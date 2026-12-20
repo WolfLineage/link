@@ -26,7 +26,7 @@ export const CustomGroups = (props) => {
             </div>
 
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                成员填节点名或地区组名，用逗号分隔。
+                成员按行填写：一行一个节点名、地区组名、DIRECT 或 REJECT。
             </p>
 
             <template x-if="groups.length === 0">
@@ -61,8 +61,14 @@ export const CustomGroups = (props) => {
                                 </select>
                             </div>
                             <div class="sm:col-span-2">
-                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">成员（逗号分隔）</label>
-                                <textarea x-model="group.membersText" rows="2" placeholder="例如：HKNode, 🇭🇰 Hong Kong, 🚀 节点选择" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm font-mono"></textarea>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">成员（每行一个）</label>
+                                <template x-for="(member, memberIndex) in group.members" x-bind:key="memberIndex">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <input type="text" x-model="group.members[memberIndex]" placeholder="例如：🇭🇰 Hong Kong" class="flex-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
+                                        <button type="button" class="text-xs text-red-500" x-on:click="group.members.splice(memberIndex, 1)">删除</button>
+                                    </div>
+                                </template>
+                                <button type="button" class="text-xs text-primary-600" x-on:click="group.members.push('')">添加成员</button>
                             </div>
                         </div>
                     </div>
@@ -78,7 +84,7 @@ export const CustomGroups = (props) => {
                 </button>
             </div>
 
-            <input type="hidden" name="customGroups" x-bind:value="JSON.stringify(groups.map(g => ({ name: g.name, type: g.type, members: g.membersText.split(',').map(s => s.trim()).filter(Boolean) })).filter(g => g.name && g.members.length))" />
+            <input type="hidden" name="customGroups" x-bind:value="JSON.stringify(groups.map(g => ({ name: g.name, type: g.type, members: (g.members || []).map(s => String(s).trim()).filter(Boolean) })).filter(g => g.name && g.members.length))" />
 
             <script dangerouslySetInnerHTML={{
                 __html: `
@@ -91,13 +97,13 @@ export const CustomGroups = (props) => {
                   this.groups = event.detail.groups.map(g => ({
                     name: g.name || '',
                     type: g.type || 'select',
-                    membersText: Array.isArray(g.members) ? g.members.join(', ') : ''
+                    members: Array.isArray(g.members) ? g.members.slice() : []
                   }));
                 }
               });
             },
             addGroup() {
-              this.groups.push({ name: '', type: 'select', membersText: '' });
+              this.groups.push({ name: '', type: 'select', members: [] });
             },
             removeGroup(index) {
               this.groups.splice(index, 1);

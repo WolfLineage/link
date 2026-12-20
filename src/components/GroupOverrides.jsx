@@ -73,8 +73,14 @@ export const GroupOverrides = (props) => {
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div class="sm:col-span-2">
-                                <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">成员（逗号分隔，顺序即优先级）</label>
-                                <textarea x-model="ov.membersText" rows="2" placeholder="例如：节点A, 节点B, 🇭🇰 Hong Kong, DIRECT" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm font-mono"></textarea>
+                                <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">成员（每行一个，顺序即优先级）</label>
+                                <template x-for="(member, memberIndex) in ov.members" x-bind:key="memberIndex">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <input type="text" x-model="ov.members[memberIndex]" placeholder="例如：🇭🇰 Hong Kong" class="flex-1 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
+                                        <button type="button" class="text-xs text-red-500" x-on:click="ov.members.splice(memberIndex, 1)">删除</button>
+                                    </div>
+                                </template>
+                                <button type="button" class="text-xs text-primary-600" x-on:click="ov.members.push('')">添加成员</button>
                             </div>
                             <div>
                                 <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">类型</label>
@@ -94,7 +100,7 @@ export const GroupOverrides = (props) => {
                 </template>
             </div>
 
-            <input type="hidden" name="groupOverrides" x-bind:value="JSON.stringify(overrides.map(o => { const r = { name: o.name, disabled: !!o.disabled }; const m = o.membersText.split(',').map(s => s.trim()).filter(Boolean); if (m.length) r.members = m; if (o.type) r.type = o.type; if (o.interval) r.interval = Number(o.interval); return r; }))" />
+            <input type="hidden" name="groupOverrides" x-bind:value="JSON.stringify(overrides.map(o => { const r = { name: o.name, disabled: !!o.disabled }; const m = (o.members || []).map(s => String(s).trim()).filter(Boolean); if (m.length) r.members = m; if (o.type) r.type = o.type; if (o.interval) r.interval = Number(o.interval); return r; }))" />
 
             <script dangerouslySetInnerHTML={{
                 __html: `
@@ -108,7 +114,7 @@ export const GroupOverrides = (props) => {
                 if (event.detail && Array.isArray(event.detail.overrides)) {
                   this.overrides = event.detail.overrides.map(o => ({
                     name: o.name || '',
-                    membersText: Array.isArray(o.members) ? o.members.join(', ') : '',
+                    members: Array.isArray(o.members) ? o.members.slice() : [],
                     type: o.type || '',
                     interval: o.interval || '',
                     disabled: !!o.disabled
@@ -119,7 +125,7 @@ export const GroupOverrides = (props) => {
             editGroup() {
               if (!this.selectedGroup) return;
               if (!this.overrides.some(o => o.name === this.selectedGroup)) {
-                this.overrides.push({ name: this.selectedGroup, membersText: '', type: '', interval: '', disabled: false });
+                this.overrides.push({ name: this.selectedGroup, members: [], type: '', interval: '', disabled: false });
               }
               this.selectedGroup = '';
             },

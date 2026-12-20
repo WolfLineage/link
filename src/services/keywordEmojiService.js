@@ -10,6 +10,20 @@ import { parseCountryFromNodeName, COUNTRY_DATA } from '../utils.js';
 
 const MODES = new Set(['add', 'replace']);
 const REGIONAL_INDICATOR = /^[\u{1F1E6}-\u{1F1FF}]+$/u;
+const EMOJI_TOKEN = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]/u;
+
+function canonicalEmoji(token, keyword) {
+    const value = String(token || '').trim();
+    if (!value) return '';
+    if (REGIONAL_INDICATOR.test(value) || EMOJI_TOKEN.test(value)) return value;
+
+    const info = parseCountryFromNodeName(keyword);
+    if (info && /^[A-Za-z]{2}$/.test(value)) {
+        const code = value.toUpperCase();
+        if (code === info.code) return info.emoji;
+    }
+    return '';
+}
 
 function splitRuleTokens(line) {
     // Split by ASCII whitespace only. `\s` can be implemented differently across
@@ -71,10 +85,11 @@ export function parseKeywordEmojiRules(raw) {
         const trimmed = line.trim();
         if (!trimmed || trimmed.startsWith('#')) continue;
 
-        const [keyword, emoji, mode] = splitRuleTokens(trimmed);
-        if (!keyword || !emoji || (mode !== 'add' && mode !== 'replace')) continue;
+        const [rawKeyword, rawEmoji, mode] = splitRuleTokens(trimmed);
+        const emoji = canonicalEmoji(rawEmoji, rawKeyword);
+        if (!rawKeyword || !emoji || (mode !== 'add' && mode !== 'replace')) continue;
 
-        rules.push({ keyword, emoji, mode });
+        rules.push({ keyword: rawKeyword, emoji, mode });
     }
     return rules;
 }
