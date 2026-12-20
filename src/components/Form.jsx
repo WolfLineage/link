@@ -244,14 +244,63 @@ export const Form = (props) => {
                   <i class="fas fa-route text-gray-400"></i>
                   <span class="font-medium text-gray-700 dark:text-gray-300">地区反代路由 (Proxy Routes)</span>
                 </label>
-                <textarea
-                  x-model="proxyRoutes"
-                  rows="4"
-                  placeholder={'HK=hk-proxy\nUS=us-socks\nsg=sg-proxy,global'}
-                  class="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono"
-                />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <template x-for="(route, index) in proxyRouteRows" x-bind:key="index">
+                    <div class="rounded-lg border border-gray-200 dark:border-gray-600 p-3 space-y-2 bg-white dark:bg-gray-800">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-gray-500 dark:text-gray-400" x-text="'规则 ' + (index + 1)"></span>
+                        <button type="button" class="text-xs text-red-500 hover:text-red-700" x-on:click="removeProxyRouteRow(index)">删除</button>
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">地区</label>
+                        <input type="text" x-model="route.region" placeholder="HK / 香港 / 🇭🇰" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">反代模式</label>
+                        <select x-model="route.mode" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm">
+                          <option value="proxyip">PROXYIP</option>
+                          <option value="socks5">SOCKS5</option>
+                          <option value="http">HTTP</option>
+                          <option value="https">HTTPS</option>
+                          <option value="turn">TURN</option>
+                          <option value="sstp">SSTP</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">反代地址</label>
+                        <input type="text" x-model="route.host" placeholder="proxy.example.com 或 1.2.3.4" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                      </div>
+                      <div class="grid grid-cols-2 gap-2">
+                        <div>
+                          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">端口</label>
+                          <input type="number" x-model="route.port" placeholder="443" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                        </div>
+                        <div>
+                          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">作用域</label>
+                          <select x-model="route.scope" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm">
+                            <option value="fallback">失败回源</option>
+                            <option value="global">全局强制</option>
+                          </select>
+                        </div>
+                      </div>
+                      <template x-if="route.mode !== 'proxyip'">
+                        <div class="grid grid-cols-2 gap-2">
+                          <div>
+                            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">账号</label>
+                            <input type="text" x-model="route.username" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                          </div>
+                          <div>
+                            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">密码</label>
+                            <input type="password" x-model="route.password" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </template>
+                </div>
+                <button type="button" class="mt-3 px-3 py-1.5 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 text-sm" x-on:click="addProxyRouteRow()">添加地区反代</button>
                 <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                  每行一条：地区关键词=路由ID[,fallback|global]。这里只写路由 ID，真实反代地址/凭据由服务端变量 PROXY_ROUTE_SECRETS 保存，不会出现在订阅配置中。
+                  按 EDT 面板习惯填写：选择 PROXYIP 或其他代理，填写域名/IP、端口与账号。这里只生成公开路由引用，真实配置由服务端 PROXY_ROUTE_SECRETS 保存。
                 </p>
               </div>
 

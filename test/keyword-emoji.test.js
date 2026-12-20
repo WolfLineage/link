@@ -23,6 +23,15 @@ describe('parseKeywordEmojiRules', () => {
         ]);
     });
 
+    it('keeps regional-indicator flag tokens intact', () => {
+        const rules = parseKeywordEmojiRules('HK 🇭🇰 add\nJP 🇯🇵 add\nUS 🇺🇸 replace');
+        expect(rules).toEqual([
+            { keyword: 'HK', emoji: '🇭🇰', mode: 'add' },
+            { keyword: 'JP', emoji: '🇯🇵', mode: 'add' },
+            { keyword: 'US', emoji: '🇺🇸', mode: 'replace' }
+        ]);
+    });
+
     it('returns empty for empty or incomplete input', () => {
         expect(parseKeywordEmojiRules('')).toEqual([]);
         expect(parseKeywordEmojiRules('HK')).toEqual([]);

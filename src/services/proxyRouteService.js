@@ -18,6 +18,15 @@ const PROTOCOL_ALIASES = {
     sstp: 'sstp'
 };
 
+function normalizeRegionKeyword(value) {
+    const text = String(value || '').trim();
+    const match = text.match(/[\u{1F1E6}-\u{1F1FF}]{2}/u);
+    if (match) {
+        return String.fromCodePoint(...Array.from(match[0]).map(ch => ch.codePointAt(0) - 0x1F1E6 + 65)).toLowerCase();
+    }
+    return text.toLowerCase().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
 function escapeRegex(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -49,10 +58,16 @@ export function parseProxyRoutes(raw) {
         const id = parts.join(',').trim();
         if (!id) continue;
 
-        const key = `${keyword.toLowerCase()}\u0000${id.toLowerCase()}\u0000${mode}`;
+        // UI can emit either an opaque route id (`HK=hk-proxy`) or a full
+        // EDT-style endpoint (`HK=proxyip://...`). Accept both; full endpoints
+        // are keyed by their exact value.
+        const routeId = /^[a-z][a-z0-9+.-]*:\/\//i.test(id)
+            ? id
+            : normalizeRegionKeyword(id);
+        const key = `${keyword.toLowerCase()}\u0000${routeId.toLowerCase()}\u0000${mode}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        rules.push({ keyword, id, mode });
+        rules.push({ keyword, id: routeId, mode });
     }
     return rules;
 }
@@ -91,13 +106,17 @@ export function parseProxyRouteSecrets(raw) {
         if (!id || !value) continue;
         if (typeof value === 'string') {
             secrets[id] = { endpoint: value, mode: 'fallback' };
+            if (/^[a-z][a-z0-9+.-]*:\/\//i.test(id)) {
+                secrets[normalizeRegionKeyword(id)] = { endpoint: value, mode: 'fallback' };
+            }
         } else if (value && typeof value === 'object') {
             const endpoint = value.endpoint || value.url || value.address;
             if (!endpoint) continue;
-            secrets[id] = {
-                endpoint,
-                mode: /^(global|fallback)$/i.test(value.mode || '') ? value.mode.toLowerCase() : 'fallback'
-            };
+            const mode = /^(global|fallback)$/i.test(value.mode || '') ? value.mode.toLowerCase() : 'fallback';
+            secrets[id] = { endpoint, mode };
+            if (/^[a-z][a-z0-9+.-]*:\/\//i.test(id)) {
+                secrets[normalizeRegionKeyword(id)] = { endpoint, mode };
+            }
         }
     }
     return secrets;
@@ -216,7 +235,8 @@ function routePath(rule, token, endpoint) {
  */
 export function applyProxyRoutes(proxies, rules, secrets, uuid) {
     if (!Array.isArray(rules) || rules.length === 0 || !Array.isArray(proxies)) return proxies;
-    if (!secrets || Object.keys(secrets).length === 0) return proxies;
+    const hasDirectEndpoints = rules.some(rule => /^[a-z][a-z0-9+.-]*:\/\//i.test(rule.id));
+    if ((!secrets || Object.keys(secrets).length === 0) && !hasDirectEndpoints) return proxies;
 
     let changed = false;
     const result = proxies.map(proxy => {
@@ -225,7 +245,7 @@ export function applyProxyRoutes(proxies, rules, secrets, uuid) {
         const rule = pickRule(rules, name);
         if (!rule) return proxy;
 
-        const secret = secrets[rule.id];
+        const secret = secrets[rule.id] || (rule.id.includes('://') ? { endpoint: rule.id, mode: rule.mode } : null);
         if (!secret) return proxy;
         const token = buildProxyRouteToken(secret.endpoint, uuid);
         const path = routePath(rule, token, secret.endpoint);
@@ -251,7 +271,7 @@ export function applyProxyRoutes(proxies, rules, secrets, uuid) {
  * replaced; server addresses and credentials stay hidden in the token.
  */
 export function applyProxyRoutesToUriText(text, rules, secrets, uuid) {
-    if (!Array.isArray(rules) || rules.length === 0 || !secrets || !text) return text;
+    if (!Array.isArray(rules) || rules.length === 0 || !text) return text;
 
     return text.split(/\r?\n/).map(line => {
         const trimmed = line.trim();
@@ -262,10 +282,11 @@ export function applyProxyRoutesToUriText(text, rules, secrets, uuid) {
             try { name = decodeURIComponent(trimmed.slice(hashIndex + 1)); } catch { }
         }
         const rule = pickRule(rules, name);
-        if (!rule || !secrets[rule.id] || !secrets[rule.id].endpoint) return line;
+        const secret = secrets[rule.id] || (rule.id.includes('://') ? { endpoint: rule.id, mode: rule.mode } : null);
+        if (!secret || !secret.endpoint) return line;
 
-        const token = buildProxyRouteToken(secrets[rule.id].endpoint, uuid);
-        const path = routePath(rule, token, secrets[rule.id].endpoint);
+        const token = buildProxyRouteToken(secret.endpoint, uuid);
+        const path = routePath(rule, token, secret.endpoint);
         return replaceUriTransport(line, path);
     }).join('\n');
 }

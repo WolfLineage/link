@@ -9,6 +9,24 @@
 import { parseCountryFromNodeName, COUNTRY_DATA } from '../utils.js';
 
 const MODES = new Set(['add', 'replace']);
+const REGIONAL_INDICATOR = /^[\u{1F1E6}-\u{1F1FF}]+$/u;
+
+function splitRuleTokens(line) {
+    // Split by ASCII whitespace only. `\s` can be implemented differently across
+    // JS engines and may mangle non-BMP emoji in embedded runtimes; flags are
+    // made of two regional-indicator code points and must stay one token.
+    const tokens = line.split(/[ \t]+/).filter(Boolean);
+    const emojiIndex = tokens.findIndex(token => REGIONAL_INDICATOR.test(token) || /\p{Extended_Pictographic}/u.test(token));
+    if (emojiIndex < 0) return tokens;
+
+    const emoji = tokens[emojiIndex];
+    const rest = tokens.filter((_, index) => index !== emojiIndex);
+    let mode = 'add';
+    if (rest.length && MODES.has(rest[rest.length - 1].toLowerCase())) {
+        mode = rest.pop().toLowerCase();
+    }
+    return [rest.join(' '), emoji, mode];
+}
 
 function escapeRegex(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -43,19 +61,8 @@ export function parseKeywordEmojiRules(raw) {
         const trimmed = line.trim();
         if (!trimmed || trimmed.startsWith('#')) continue;
 
-        const tokens = trimmed.split(/\s+/);
-        if (tokens.length < 2) continue;
-
-        let mode = 'add';
-        const last = tokens[tokens.length - 1].toLowerCase();
-        if (MODES.has(last)) {
-            mode = last;
-            tokens.pop();
-        }
-
-        const emoji = tokens.pop();
-        const keyword = tokens.join(' ');
-        if (!keyword || !emoji) continue;
+        const [keyword, emoji, mode] = splitRuleTokens(trimmed);
+        if (!keyword || !emoji || (mode !== 'add' && mode !== 'replace')) continue;
 
         rules.push({ keyword, emoji, mode });
     }

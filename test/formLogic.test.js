@@ -24,12 +24,31 @@ describe('formLogic toString fix', () => {
 
   it('formData() returns a valid Alpine data object', () => {
     // Simulate browser global environment using Function constructor
-    const fakeWindow = { APP_TRANSLATIONS: {}, PREDEFINED_RULE_SETS: {} };
+    const fakeWindow = { APP_TRANSLATIONS: {}, PREDEFINED_RULE_SETS: {}, location: { origin: 'https://example.com' }, APP_LANG: 'zh-CN' };
     const fn = new Function('window', '(' + formLogicFn.toString() + ')(); return window;');
     const result = fn(fakeWindow);
     const data = result.formData();
     expect(typeof data.submitForm).toBe('function');
     expect(typeof data.toggleAccordion).toBe('function');
     expect(data.showAdvanced).toBe(false);
+  });
+
+  it('builds and parses EDT-style proxy route rows', () => {
+    const fakeWindow = { APP_TRANSLATIONS: {}, PREDEFINED_RULE_SETS: {}, location: { origin: 'https://example.com' }, APP_LANG: 'zh-CN' };
+    const fn = new Function('window', '(' + formLogicFn.toString() + ')(); return window;');
+    const data = fn(fakeWindow).formData();
+
+    data.proxyRouteRows = [
+      { region: '🇯🇵', mode: 'proxyip', host: 'jp-proxy.example.com', port: '443', username: '', password: '', scope: 'fallback' },
+      { region: 'US', mode: 'socks5', host: 'us-proxy.example.com', port: '1080', username: 'u', password: 'p', scope: 'global' }
+    ];
+
+    expect(data.buildProxyRoutesText(data.proxyRouteRows)).toBe(
+      'jp=proxyip://jp-proxy.example.com:443\nUS=socks5://u:p@us-proxy.example.com:1080,global'
+    );
+
+    const rows = data.parseProxyRouteRows('HK=proxyip://hk.example.com:443\nUS=socks5://u:p@us.example.com:1080,global');
+    expect(rows[0]).toMatchObject({ region: 'HK', mode: 'proxyip', host: 'hk.example.com', port: '443', scope: 'fallback' });
+    expect(rows[1]).toMatchObject({ region: 'US', mode: 'socks5', host: 'us.example.com', port: '1080', username: 'u', password: 'p', scope: 'global' });
   });
 });
