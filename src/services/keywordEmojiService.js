@@ -9,51 +9,9 @@
 import { parseCountryFromNodeName, COUNTRY_DATA } from '../utils.js';
 
 const MODES = new Set(['add', 'replace']);
-const REGIONAL_INDICATOR = /^[\u{1F1E6}-\u{1F1FF}]+$/u;
-const EMOJI_TOKEN = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}]/u;
-
-function canonicalEmoji(token, keyword) {
-    const value = String(token || '').trim();
-    if (!value) return '';
-    if (REGIONAL_INDICATOR.test(value) || EMOJI_TOKEN.test(value)) return value;
-
-    const info = parseCountryFromNodeName(keyword);
-    if (info && /^[A-Za-z]{2}$/.test(value)) {
-        const code = value.toUpperCase();
-        if (code === info.code) return info.emoji;
-    }
-    return '';
-}
-
-function splitRuleTokens(line) {
-    // Split by ASCII whitespace only. `\s` can be implemented differently across
-    // JS engines and may mangle non-BMP emoji in embedded runtimes; flags are
-    // made of two regional-indicator code points and must stay one token.
-    const tokens = line.split(/[ \t]+/).filter(Boolean);
-    const emojiIndex = tokens.findIndex(token => REGIONAL_INDICATOR.test(token) || /\p{Extended_Pictographic}/u.test(token));
-    if (emojiIndex < 0) return tokens;
-
-    const emoji = tokens[emojiIndex];
-    const rest = tokens.filter((_, index) => index !== emojiIndex);
-    let mode = 'add';
-    if (rest.length && MODES.has(rest[rest.length - 1].toLowerCase())) {
-        mode = rest.pop().toLowerCase();
-    }
-    return [rest.join(' '), emoji, mode];
-}
 
 function escapeRegex(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-// Some upstream feeds ship a malformed Japan flag (regional indicator J + R).
-// Normalize it before country detection/group naming so clients show 🇯🇵.
-const BROKEN_JP_FLAG = '\u{1F1EF}\u{1F1F7}';
-const JP_FLAG = '\u{1F1EF}\u{1F1F5}';
-
-export function normalizeNodeNameEmoji(name) {
-    if (typeof name !== 'string' || !name.includes(BROKEN_JP_FLAG)) return name;
-    return name.split(BROKEN_JP_FLAG).join(JP_FLAG);
 }
 
 /**
@@ -85,34 +43,31 @@ export function parseKeywordEmojiRules(raw) {
         const trimmed = line.trim();
         if (!trimmed || trimmed.startsWith('#')) continue;
 
-        const [rawKeyword, rawEmoji, mode] = splitRuleTokens(trimmed);
-        const emoji = canonicalEmoji(rawEmoji, rawKeyword);
-        if (!rawKeyword || !emoji || (mode !== 'add' && mode !== 'replace')) continue;
+        const tokens = trimmed.split(/\s+/);
+        if (tokens.length < 2) continue;
 
-        rules.push({ keyword: rawKeyword, emoji, mode });
+        let mode = 'add';
+        const last = tokens[tokens.length - 1].toLowerCase();
+        if (MODES.has(last)) {
+            mode = last;
+            tokens.pop();
+        }
+
+        const emoji = tokens.pop();
+        const keyword = tokens.join(' ');
+        if (!keyword || !emoji) continue;
+
+        rules.push({ keyword, emoji, mode });
     }
     return rules;
 }
 
 export function applyKeywordEmojiRules(proxies, rules) {
-    if (!Array.isArray(proxies)) return proxies;
+    if (!Array.isArray(rules) || rules.length === 0 || !Array.isArray(proxies)) {
+        return proxies;
+    }
 
-    const needsNormalization = proxies.some(proxy =>
-        proxy && typeof proxy === 'object' && typeof proxy.tag === 'string' && proxy.tag.includes(BROKEN_JP_FLAG)
-    );
-    if (!needsNormalization && (!Array.isArray(rules) || rules.length === 0)) return proxies;
-
-    const normalized = needsNormalization
-        ? proxies.map(proxy => {
-            if (!proxy || typeof proxy !== 'object' || typeof proxy.tag !== 'string') return proxy;
-            const tag = normalizeNodeNameEmoji(proxy.tag);
-            return tag === proxy.tag ? proxy : { ...proxy, tag };
-        })
-        : proxies;
-
-    if (!Array.isArray(rules) || rules.length === 0) return normalized;
-
-    return normalized.map(proxy => {
+    return proxies.map(proxy => {
         if (!proxy || typeof proxy !== 'object' || typeof proxy.tag !== 'string' || !proxy.tag) {
             return proxy;
         }

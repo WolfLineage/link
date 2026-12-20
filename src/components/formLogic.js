@@ -19,15 +19,56 @@ export const formLogicFn = (t) => {
             return text;
         };
 
-        const makeLineRow = (value = '') => ({ value, expanded: false });
+        const makeEmojiRow = (row = {}) => ({ keyword: row.keyword || '', emoji: row.emoji || '', mode: row.mode || 'add', expanded: false });
 
-        const rowsToText = (rows) => (rows || []).map(row => String(row.value || '').trim()).filter(Boolean).join('\n');
+        const emojiRowsToText = (rows) => (rows || []).map(row => {
+            const keyword = String(row.keyword || '').trim();
+            const emoji = String(row.emoji || '').trim();
+            if (!keyword || !emoji) return '';
+            return `${keyword} ${emoji} ${row.mode || 'add'}`;
+        }).filter(Boolean).join('\n');
 
-        const textToRows = (raw) => {
+        const textToEmojiRows = (raw) => {
             const text = String(raw || '').trim();
-            if (!text) return [makeLineRow()];
-            const rows = text.split(/\r?\n/).map(line => makeLineRow(line.trim())).filter(row => row.value && !row.value.startsWith('#'));
-            return rows.length ? rows : [makeLineRow()];
+            if (!text) return [makeEmojiRow()];
+            const rows = text.split(/\r?\n/).map(line => {
+                const tokens = line.trim().split(/\s+/).filter(Boolean);
+                if (!tokens.length || tokens[0].startsWith('#')) return null;
+                let mode = 'add';
+                if (tokens.length >= 3 && ['add', 'replace'].includes(tokens[tokens.length - 1].toLowerCase())) {
+                    mode = tokens.pop().toLowerCase();
+                }
+                const emoji = tokens.pop() || '';
+                return makeEmojiRow({ keyword: tokens.join(' '), emoji, mode });
+            }).filter(Boolean);
+            return rows.length ? rows : [makeEmojiRow()];
+        };
+
+        const makeDomainRow = (row = {}) => ({ keyword: row.keyword || '', domains: row.domains || '', expanded: false });
+
+        const domainRowsToText = (rows) => (rows || []).map(row => {
+            const keyword = String(row.keyword || '').trim();
+            if (!keyword) return '';
+            return String(row.domains || '').split(';').map(s => s.trim()).filter(Boolean).map(domain => `${keyword}=${domain}`).join('\n');
+        }).filter(Boolean).join('\n');
+
+        const textToDomainRows = (raw) => {
+            const text = String(raw || '').trim();
+            if (!text) return [makeDomainRow()];
+            const grouped = new Map();
+            for (const line of text.split(/\r?\n/)) {
+                const trimmed = line.trim();
+                if (!trimmed || trimmed.startsWith('#')) continue;
+                const eq = trimmed.indexOf('=');
+                if (eq < 1) continue;
+                const keyword = trimmed.slice(0, eq).trim();
+                const domain = trimmed.slice(eq + 1).trim();
+                if (!keyword || !domain) continue;
+                if (!grouped.has(keyword)) grouped.set(keyword, []);
+                grouped.get(keyword).push(domain);
+            }
+            const rows = [...grouped.entries()].map(([keyword, domains]) => makeDomainRow({ keyword, domains: domains.join('; ') }));
+            return rows.length ? rows : [makeDomainRow()];
         };
 
         const parseSurgeValue = (rawValue = '') => {
@@ -114,9 +155,9 @@ export const formLogicFn = (t) => {
             subconverterCopied: false,
             groupByCountry: false,
             keywordDomains: '',
-            keywordDomainRows: [makeLineRow()],
+            keywordDomainRows: [makeDomainRow()],
             keywordEmoji: '',
-            keywordEmojiRows: [makeLineRow()],
+            keywordEmojiRows: [makeEmojiRow()],
             ipMask: false,
             proxyRoutes: '',
             proxyRouteRows: [{ region: '', mode: 'proxyip', host: '', port: '', username: '', password: '', scope: 'fallback' }],
@@ -172,9 +213,9 @@ export const formLogicFn = (t) => {
                 this.showAdvanced = localStorage.getItem('advancedToggle') === 'true';
                 this.groupByCountry = localStorage.getItem('groupByCountry') === 'true';
                 this.keywordDomains = localStorage.getItem('keywordDomains') || '';
-                this.keywordDomainRows = textToRows(this.keywordDomains);
-                this.keywordEmoji = (localStorage.getItem('keywordEmoji') || '').replace(/\bJR(?=\s+(?:add|replace|$))/gi, 'JP');
-                this.keywordEmojiRows = textToRows(this.keywordEmoji);
+                this.keywordDomainRows = textToDomainRows(this.keywordDomains);
+                this.keywordEmoji = localStorage.getItem('keywordEmoji') || '';
+                this.keywordEmojiRows = textToEmojiRows(this.keywordEmoji);
                 this.ipMask = localStorage.getItem('ipMask') === 'true';
                 this.proxyRoutes = localStorage.getItem('proxyRoutes') || '';
                 this.proxyRouteRows = this.parseProxyRouteRows(this.proxyRoutes);
@@ -245,10 +286,10 @@ export const formLogicFn = (t) => {
                 });
                 this.$watch('showAdvanced', val => localStorage.setItem('advancedToggle', val));
                 this.$watch('groupByCountry', val => localStorage.setItem('groupByCountry', val));
-                this.$watch('keywordDomains', val => { localStorage.setItem('keywordDomains', val); if (!this._restoringPreset) this.keywordDomainRows = textToRows(val); });
-                this.$watch('keywordDomainRows', val => { if (!this._restoringPreset) this.keywordDomains = rowsToText(val); }, { deep: true });
-                this.$watch('keywordEmoji', val => { localStorage.setItem('keywordEmoji', val); if (!this._restoringPreset) this.keywordEmojiRows = textToRows(val); });
-                this.$watch('keywordEmojiRows', val => { if (!this._restoringPreset) this.keywordEmoji = rowsToText(val); }, { deep: true });
+                this.$watch('keywordDomains', val => { localStorage.setItem('keywordDomains', val); if (!this._restoringPreset) this.keywordDomainRows = textToDomainRows(val); });
+                this.$watch('keywordDomainRows', val => { if (!this._restoringPreset) this.keywordDomains = domainRowsToText(val); }, { deep: true });
+                this.$watch('keywordEmoji', val => { localStorage.setItem('keywordEmoji', val); if (!this._restoringPreset) this.keywordEmojiRows = textToEmojiRows(val); });
+                this.$watch('keywordEmojiRows', val => { if (!this._restoringPreset) this.keywordEmoji = emojiRowsToText(val); }, { deep: true });
                 this.$watch('ipMask', val => localStorage.setItem('ipMask', val));
                 this.$watch('proxyRoutes', val => {
                     localStorage.setItem('proxyRoutes', val);
@@ -435,14 +476,10 @@ export const formLogicFn = (t) => {
                 localStorage.setItem('configPresets', JSON.stringify(this.configPresets));
             },
 
-            addLineRow(target) {
-                this[target].push(makeLineRow());
-            },
-
-            removeLineRow(target, index) {
-                this[target].splice(index, 1);
-                if (this[target].length === 0) this[target].push(makeLineRow());
-            },
+            addEmojiRow() { this.keywordEmojiRows.push(makeEmojiRow()); },
+            removeEmojiRow(index) { this.keywordEmojiRows.splice(index, 1); if (!this.keywordEmojiRows.length) this.keywordEmojiRows.push(makeEmojiRow()); },
+            addDomainRow() { this.keywordDomainRows.push(makeDomainRow()); },
+            removeDomainRow(index) { this.keywordDomainRows.splice(index, 1); if (!this.keywordDomainRows.length) this.keywordDomainRows.push(makeDomainRow()); },
 
             addProxyRouteRow() {
                 this.proxyRouteRows.push(makeProxyRouteRow());
@@ -550,11 +587,11 @@ export const formLogicFn = (t) => {
                 if (this.groupByCountry) {
                     params.append('group_by_country', 'true');
                 }
-                const keywordDomainsText = rowsToText(this.keywordDomainRows);
+                const keywordDomainsText = domainRowsToText(this.keywordDomainRows);
                 if (keywordDomainsText) {
                     params.append('keywordDomains', keywordDomainsText);
                 }
-                const keywordEmojiText = rowsToText(this.keywordEmojiRows);
+                const keywordEmojiText = emojiRowsToText(this.keywordEmojiRows);
                 if (keywordEmojiText) {
                     params.append('keywordEmoji', keywordEmojiText);
                 }
@@ -726,8 +763,8 @@ export const formLogicFn = (t) => {
                     params.append('groupOverrides', JSON.stringify(groupOverrides));
 
                     if (this.groupByCountry) params.append('group_by_country', 'true');
-                    const keywordDomainsText = rowsToText(this.keywordDomainRows);
-                    const keywordEmojiText = rowsToText(this.keywordEmojiRows);
+                    const keywordDomainsText = domainRowsToText(this.keywordDomainRows);
+                    const keywordEmojiText = emojiRowsToText(this.keywordEmojiRows);
                     if (keywordDomainsText) params.append('keywordDomains', keywordDomainsText);
                     if (keywordEmojiText) params.append('keywordEmoji', keywordEmojiText);
                     if (this.ipMask) params.append('ipMask', 'true');
@@ -1002,8 +1039,8 @@ export const formLogicFn = (t) => {
 
                 // Extract other parameters
                 this.groupByCountry = params.get('group_by_country') === 'true';
-                if (params.has('keywordDomains')) { this.keywordDomains = params.get('keywordDomains') || ''; this.keywordDomainRows = textToRows(this.keywordDomains); }
-                if (params.has('keywordEmoji')) { this.keywordEmoji = (params.get('keywordEmoji') || '').replace(/\bJR(?=\s+(?:add|replace|$))/gi, 'JP'); this.keywordEmojiRows = textToRows(this.keywordEmoji); }
+                if (params.has('keywordDomains')) { this.keywordDomains = params.get('keywordDomains') || ''; this.keywordDomainRows = textToDomainRows(this.keywordDomains); }
+                if (params.has('keywordEmoji')) { this.keywordEmoji = params.get('keywordEmoji') || ''; this.keywordEmojiRows = textToEmojiRows(this.keywordEmoji); }
                 if (params.has('ipMask')) this.ipMask = params.get('ipMask') === 'true';
                 if (params.has('proxyRoutes')) {
                     this.proxyRoutes = params.get('proxyRoutes') || '';

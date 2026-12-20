@@ -58,7 +58,7 @@ export const Layout = (props) => {
                   }
                 },
                 fontFamily: {
-                  sans: ['Inter', 'sans-serif'],
+                  sans: ['Inter', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', 'system-ui', 'sans-serif'],
                 }
               }
             }
@@ -66,7 +66,7 @@ export const Layout = (props) => {
         </script>
         <style>
           body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            font-family: 'Inter', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', system-ui, -apple-system, sans-serif;
             position: relative;
             min-height: 100vh;
           }

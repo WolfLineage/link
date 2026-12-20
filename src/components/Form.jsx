@@ -216,47 +216,72 @@ export const Form = (props) => {
                   <template x-for="(row, index) in keywordEmojiRows" x-bind:key="index">
                     <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800">
                       <button type="button" class="w-full flex items-center justify-between px-3 py-2 text-left" x-on:click="row.expanded = !row.expanded">
-                        <span class="text-sm text-gray-700 dark:text-gray-200 truncate" x-text="row.value || '新规则 ' + (index + 1)"></span>
-                        <span class="flex items-center gap-3 text-xs text-gray-400">
-                          <i class="fas fa-chevron-down" x-bind:class="row.expanded ? 'rotate-180' : ''"></i>
-                        </span>
+                        <span class="text-sm text-gray-700 dark:text-gray-200 truncate" x-text="row.keyword ? (row.keyword + ' → ' + row.emoji + ' (' + row.mode + ')') : ('新规则 ' + (index + 1))"></span>
+                        <div class="flex items-center gap-3 text-xs text-gray-400"><span x-text="row.mode === 'replace' ? '替换' : '前置'"></span><i class="fas fa-chevron-down" x-bind:class="row.expanded ? 'rotate-180' : ''"></i></div>
                       </button>
-                      <div x-show="row.expanded" class="px-3 pb-3 border-t border-gray-100 dark:border-gray-700">
-                        <input type="text" x-model="row.value" placeholder="JP 🇯🇵 add" class="mt-2 w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
-                        <div class="mt-2 flex justify-end">
-                          <button type="button" class="text-xs text-red-500" x-on:click="removeLineRow('keywordEmojiRows', index)">删除</button>
+                      <div x-show="row.expanded" class="px-3 pb-3 border-t border-gray-100 dark:border-gray-700 space-y-2">
+                        <div class="pt-2">
+                          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">关键词/地区</label>
+                          <input type="text" x-model="row.keyword" placeholder="JP / 日本 / Hong Kong" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                        </div>
+                        <div>
+                          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Emoji</label>
+                          <div class="flex flex-wrap gap-2">
+                            <template x-for="flag in ['🇭🇰','🇯🇵','🇰🇷','🇸🇬','🇹🇼','🇺🇸','🚀','🌐']" x-bind:key="flag">
+                              <button type="button" class="px-2 py-1 rounded border text-base" x-bind:class="row.emoji === flag ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30' : 'border-gray-200 dark:border-gray-600'" x-on:click="row.emoji = flag" x-text="flag"></button>
+                            </template>
+                          </div>
+                          <input type="text" x-model="row.emoji" placeholder="也可直接粘贴 emoji" class="mt-2 w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                        </div>
+                        <div>
+                          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">操作</label>
+                          <div class="flex gap-2">
+                            <button type="button" class="px-3 py-1.5 rounded border text-sm" x-bind:class="row.mode === 'add' ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30' : 'border-gray-200 dark:border-gray-600'" x-on:click="row.mode = 'add'">前置 add</button>
+                            <button type="button" class="px-3 py-1.5 rounded border text-sm" x-bind:class="row.mode === 'replace' ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30' : 'border-gray-200 dark:border-gray-600'" x-on:click="row.mode = 'replace'">替换 replace</button>
+                          </div>
+                        </div>
+                        <div class="flex justify-end">
+                          <button type="button" class="text-xs text-red-500" x-on:click="removeEmojiRow(index)">删除</button>
                         </div>
                       </div>
                     </div>
                   </template>
                 </div>
-                <button type="button" class="mt-3 px-3 py-1.5 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 text-sm" x-on:click="addLineRow('keywordEmojiRows')">添加 Emoji 规则</button>
-                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">每行一条：关键词 空格 emoji 空格 add/replace。空账号密码等简单规则都按这种卡片增删。</p>
+                <button type="button" class="mt-3 px-3 py-1.5 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 text-sm" x-on:click="addEmojiRow()">添加 Emoji 规则</button>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">add=在关键词前加 emoji；replace=用 emoji 替换关键词。地区分组会使用这里选的 emoji。</p>
               </div>
 
               <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30">
                 <label class="flex items-center gap-2 mb-2">
                   <i class="fas fa-server text-gray-400"></i>
-                  <span class="font-medium text-gray-700 dark:text-gray-300">关键词域名池</span>
+                  <span class="font-medium text-gray-700 dark:text-gray-300">地区匹配域名池</span>
                 </label>
                 <div class="space-y-2">
                   <template x-for="(row, index) in keywordDomainRows" x-bind:key="index">
                     <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800">
                       <button type="button" class="w-full flex items-center justify-between px-3 py-2 text-left" x-on:click="row.expanded = !row.expanded">
-                        <span class="text-sm text-gray-700 dark:text-gray-200 truncate" x-text="row.value || '新域名规则 ' + (index + 1)"></span>
+                        <span class="text-sm text-gray-700 dark:text-gray-200 truncate" x-text="row.keyword ? (row.keyword + ' → ' + row.domains) : ('新域名规则 ' + (index + 1))"></span>
                         <i class="fas fa-chevron-down text-xs text-gray-400" x-bind:class="row.expanded ? 'rotate-180' : ''"></i>
                       </button>
-                      <div x-show="row.expanded" class="px-3 pb-3 border-t border-gray-100 dark:border-gray-700">
-                        <input type="text" x-model="row.value" placeholder="HK=voxy-hk-1.pages.dev" class="mt-2 w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
-                        <div class="mt-2 flex justify-end">
-                          <button type="button" class="text-xs text-red-500" x-on:click="removeLineRow('keywordDomainRows', index)">删除</button>
+                      <div x-show="row.expanded" class="px-3 pb-3 border-t border-gray-100 dark:border-gray-700 space-y-2">
+                        <div class="pt-2">
+                          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">匹配关键词/地区</label>
+                          <input type="text" x-model="row.keyword" placeholder="HK / 香港 / JP" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                        </div>
+                        <div>
+                          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">域名池（多个域名用英文分号 ; 分隔）</label>
+                          <input type="text" x-model="row.domains" placeholder="voxy-hk-1.pages.dev; voxy-hk-2.pages.dev" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                        </div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">同一地区写多个域名时随机分配，用英文分号 <code>;</code> 分隔，不要用逗号或换行。</p>
+                        <div class="flex justify-end">
+                          <button type="button" class="text-xs text-red-500" x-on:click="removeDomainRow(index)">删除</button>
                         </div>
                       </div>
                     </div>
                   </template>
                 </div>
-                <button type="button" class="mt-3 px-3 py-1.5 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 text-sm" x-on:click="addLineRow('keywordDomainRows')">添加域名规则</button>
-                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">每行一条：关键词=域名。同关键词多行组成域名池。</p>
+                <button type="button" class="mt-3 px-3 py-1.5 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 text-sm" x-on:click="addDomainRow()">添加域名规则</button>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">地区匹配后会按域名池随机替换 SNI/Host，用于多账号负载均衡。</p>
               </div>
 
               <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30">
