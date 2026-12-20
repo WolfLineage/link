@@ -33,6 +33,20 @@ describe('formLogic toString fix', () => {
     expect(data.showAdvanced).toBe(false);
   });
 
+  it('restores row editors from legacy presets without row arrays', () => {
+    const fakeWindow = { APP_TRANSLATIONS: {}, PREDEFINED_RULE_SETS: {}, location: { origin: 'https://example.com' }, APP_LANG: 'zh-CN' };
+    const fn = new Function('window', '(' + formLogicFn.toString() + ')(); return window;');
+    const data = fn(fakeWindow).formData();
+
+    data._applySnapshot({
+      keywordEmoji: 'JP 🇯🇵 replace',
+      keywordDomains: 'HK=hk-1.pages.dev\nHK=hk-2.pages.dev'
+    });
+
+    expect(data.keywordEmojiRows).toMatchObject([{ keyword: 'JP', emoji: '🇯🇵', mode: 'replace' }]);
+    expect(data.keywordDomainRows).toMatchObject([{ keyword: 'HK', domains: 'hk-1.pages.dev; hk-2.pages.dev' }]);
+  });
+
   it('builds and parses EDT-style proxy route rows', () => {
     const fakeWindow = { APP_TRANSLATIONS: {}, PREDEFINED_RULE_SETS: {}, location: { origin: 'https://example.com' }, APP_LANG: 'zh-CN' };
     const fn = new Function('window', '(' + formLogicFn.toString() + ')(); return window;');

@@ -225,13 +225,9 @@ export const Form = (props) => {
                           <input type="text" x-model="row.keyword" placeholder="JP / 日本 / Hong Kong" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
                         </div>
                         <div>
-                          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Emoji</label>
-                          <div class="flex flex-wrap gap-2">
-                            <template x-for="flag in ['🇭🇰','🇯🇵','🇰🇷','🇸🇬','🇹🇼','🇺🇸','🚀','🌐']" x-bind:key="flag">
-                              <button type="button" class="px-2 py-1 rounded border text-base" x-bind:class="row.emoji === flag ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30' : 'border-gray-200 dark:border-gray-600'" x-on:click="row.emoji = flag" x-text="flag"></button>
-                            </template>
-                          </div>
-                          <input type="text" x-model="row.emoji" placeholder="也可直接粘贴 emoji" class="mt-2 w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Emoji（自行填写）</label>
+                          <input type="text" x-model="row.emoji" placeholder="粘贴任意 emoji，例如 🇯🇵 / 🚀" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                          <p class="mt-1 text-xs text-gray-400">请直接输入或粘贴 emoji；页面不会提供预设，也不会改写你输入的内容。</p>
                         </div>
                         <div>
                           <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">操作</label>

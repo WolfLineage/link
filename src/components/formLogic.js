@@ -160,7 +160,7 @@ export const formLogicFn = (t) => {
             keywordEmojiRows: [makeEmojiRow()],
             ipMask: false,
             proxyRoutes: '',
-            proxyRouteRows: [{ region: '', mode: 'proxyip', host: '', port: '', username: '', password: '', scope: 'fallback' }],
+            proxyRouteRows: [makeProxyRouteRow()],
             includeAutoSelect: true,
             enableClashUI: false,
             externalController: '',
@@ -383,8 +383,10 @@ export const formLogicFn = (t) => {
                 fields.forEach(f => {
                     if (snap[f] !== undefined) this[f] = snap[f];
                 });
-                if (Array.isArray(snap.keywordDomainRows)) this.keywordDomainRows = JSON.parse(JSON.stringify(snap.keywordDomainRows));
-                if (Array.isArray(snap.keywordEmojiRows)) this.keywordEmojiRows = JSON.parse(JSON.stringify(snap.keywordEmojiRows));
+                if (Array.isArray(snap.keywordDomainRows) && snap.keywordDomainRows.length) this.keywordDomainRows = JSON.parse(JSON.stringify(snap.keywordDomainRows));
+                else this.keywordDomainRows = textToDomainRows(this.keywordDomains);
+                if (Array.isArray(snap.keywordEmojiRows) && snap.keywordEmojiRows.length) this.keywordEmojiRows = JSON.parse(JSON.stringify(snap.keywordEmojiRows));
+                else this.keywordEmojiRows = textToEmojiRows(this.keywordEmoji);
                 // Restore child components via events
                 if (snap.customRulesJson) {
                     try {
