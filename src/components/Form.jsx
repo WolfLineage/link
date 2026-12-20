@@ -210,98 +210,123 @@ export const Form = (props) => {
               <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30">
                 <label class="flex items-center gap-2 mb-2">
                   <i class="fas fa-globe text-gray-400"></i>
-                  <span class="font-medium text-gray-700 dark:text-gray-300">关键词 Emoji 规则 (Keyword Emoji)</span>
+                  <span class="font-medium text-gray-700 dark:text-gray-300">关键词 Emoji 规则</span>
                 </label>
-                <textarea
-                  x-model="keywordEmoji"
-                  rows="4"
-                  placeholder={'HK 🇭🇰 add\nJP 🇯🇵 add\n香港 🇭🇰 replace\nUS 🇺🇸 replace'}
-                  class="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono"
-                />
-                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                  每行一条：关键词 + 空格 + emoji + 空格 + 模式。add=在关键词前加 emoji 并保留原文；replace=用 emoji 替换关键词（不显示原文）。模式省略时默认为 add。关键词可含空格。
-                </p>
+                <div class="space-y-2">
+                  <template x-for="(row, index) in keywordEmojiRows" x-bind:key="index">
+                    <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800">
+                      <button type="button" class="w-full flex items-center justify-between px-3 py-2 text-left" x-on:click="row.expanded = !row.expanded">
+                        <span class="text-sm text-gray-700 dark:text-gray-200 truncate" x-text="row.value || '新规则 ' + (index + 1)"></span>
+                        <span class="flex items-center gap-3 text-xs text-gray-400">
+                          <i class="fas fa-chevron-down" x-bind:class="row.expanded ? 'rotate-180' : ''"></i>
+                        </span>
+                      </button>
+                      <div x-show="row.expanded" class="px-3 pb-3 border-t border-gray-100 dark:border-gray-700">
+                        <input type="text" x-model="row.value" placeholder="JP 🇯🇵 add" class="mt-2 w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                        <div class="mt-2 flex justify-end">
+                          <button type="button" class="text-xs text-red-500" x-on:click="removeLineRow('keywordEmojiRows', index)">删除</button>
+                        </div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+                <button type="button" class="mt-3 px-3 py-1.5 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 text-sm" x-on:click="addLineRow('keywordEmojiRows')">添加 Emoji 规则</button>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">每行一条：关键词 空格 emoji 空格 add/replace。空账号密码等简单规则都按这种卡片增删。</p>
               </div>
 
               <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30">
                 <label class="flex items-center gap-2 mb-2">
                   <i class="fas fa-server text-gray-400"></i>
-                  <span class="font-medium text-gray-700 dark:text-gray-300">关键词域名池 (Keyword Domains)</span>
+                  <span class="font-medium text-gray-700 dark:text-gray-300">关键词域名池</span>
                 </label>
-                <textarea
-                  x-model="keywordDomains"
-                  rows="4"
-                  placeholder={'HK=voxy-hk-1.pages.dev\nHK=voxy-hk-2.pages.dev\nUS=voxy-us-1.pages.dev'}
-                  class="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-sm text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono"
-                />
-                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                  每行一条：关键词=域名。同一关键词写多行组成域名池；节点按名称关键词匹配后，从对应池中随机选一个域名作为 SNI/Host，用于多账号负载均衡。
-                </p>
+                <div class="space-y-2">
+                  <template x-for="(row, index) in keywordDomainRows" x-bind:key="index">
+                    <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800">
+                      <button type="button" class="w-full flex items-center justify-between px-3 py-2 text-left" x-on:click="row.expanded = !row.expanded">
+                        <span class="text-sm text-gray-700 dark:text-gray-200 truncate" x-text="row.value || '新域名规则 ' + (index + 1)"></span>
+                        <i class="fas fa-chevron-down text-xs text-gray-400" x-bind:class="row.expanded ? 'rotate-180' : ''"></i>
+                      </button>
+                      <div x-show="row.expanded" class="px-3 pb-3 border-t border-gray-100 dark:border-gray-700">
+                        <input type="text" x-model="row.value" placeholder="HK=voxy-hk-1.pages.dev" class="mt-2 w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                        <div class="mt-2 flex justify-end">
+                          <button type="button" class="text-xs text-red-500" x-on:click="removeLineRow('keywordDomainRows', index)">删除</button>
+                        </div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+                <button type="button" class="mt-3 px-3 py-1.5 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 text-sm" x-on:click="addLineRow('keywordDomainRows')">添加域名规则</button>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">每行一条：关键词=域名。同关键词多行组成域名池。</p>
               </div>
 
               <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30">
                 <label class="flex items-center gap-2 mb-2">
                   <i class="fas fa-route text-gray-400"></i>
-                  <span class="font-medium text-gray-700 dark:text-gray-300">地区反代路由 (Proxy Routes)</span>
+                  <span class="font-medium text-gray-700 dark:text-gray-300">地区反代路由</span>
                 </label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-2">
                   <template x-for="(route, index) in proxyRouteRows" x-bind:key="index">
-                    <div class="rounded-lg border border-gray-200 dark:border-gray-600 p-3 space-y-2 bg-white dark:bg-gray-800">
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-semibold text-gray-500 dark:text-gray-400" x-text="'规则 ' + (index + 1)"></span>
-                        <button type="button" class="text-xs text-red-500 hover:text-red-700" x-on:click="removeProxyRouteRow(index)">删除</button>
-                      </div>
-                      <div>
-                        <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">地区</label>
-                        <input type="text" x-model="route.region" placeholder="HK / 香港 / 🇭🇰" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
-                      </div>
-                      <div>
-                        <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">反代模式</label>
-                        <select x-model="route.mode" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm">
-                          <option value="proxyip">PROXYIP</option>
-                          <option value="socks5">SOCKS5</option>
-                          <option value="http">HTTP</option>
-                          <option value="https">HTTPS</option>
-                          <option value="turn">TURN</option>
-                          <option value="sstp">SSTP</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">反代地址</label>
-                        <input type="text" x-model="route.host" placeholder="proxy.example.com 或 1.2.3.4" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
-                      </div>
-                      <div class="grid grid-cols-2 gap-2">
-                        <div>
-                          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">端口</label>
-                          <input type="number" x-model="route.port" placeholder="443" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                    <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800">
+                      <button type="button" class="w-full flex items-center justify-between px-3 py-2 text-left" x-on:click="route.expanded = !route.expanded">
+                        <span class="text-sm text-gray-700 dark:text-gray-200 truncate" x-text="(route.region || '未设地区') + ' · ' + route.mode.toUpperCase() + ' · ' + (route.endpoint || '未设地址')"></span>
+                        <div class="flex items-center gap-3 text-xs text-gray-400">
+                          <span x-show="route.username" title="需要认证">🔒</span>
+                          <span x-show="!route.username" title="公开节点">公开</span>
+                          <i class="fas fa-chevron-down" x-bind:class="route.expanded ? 'rotate-180' : ''"></i>
                         </div>
-                        <div>
-                          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">作用域</label>
-                          <select x-model="route.scope" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm">
-                            <option value="fallback">失败回源</option>
-                            <option value="global">全局强制</option>
-                          </select>
-                        </div>
-                      </div>
-                      <template x-if="route.mode !== 'proxyip'">
-                        <div class="grid grid-cols-2 gap-2">
+                      </button>
+                      <div x-show="route.expanded" class="px-3 pb-3 border-t border-gray-100 dark:border-gray-700 space-y-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                           <div>
-                            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">账号</label>
-                            <input type="text" x-model="route.username" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">地区</label>
+                            <input type="text" x-model="route.region" placeholder="HK / 香港 / 🇭🇰" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
                           </div>
                           <div>
-                            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">密码</label>
-                            <input type="password" x-model="route.password" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">模式</label>
+                            <select x-model="route.mode" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm">
+                              <option value="proxyip">PROXYIP</option>
+                              <option value="socks5">SOCKS5</option>
+                              <option value="http">HTTP</option>
+                              <option value="https">HTTPS</option>
+                              <option value="turn">TURN</option>
+                              <option value="sstp">SSTP</option>
+                            </select>
                           </div>
                         </div>
-                      </template>
+                        <div>
+                          <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">地址:端口</label>
+                          <input type="text" x-model="route.endpoint" placeholder="proxy.example.com:443 或 1.2.3.4:443" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                        </div>
+                        <template x-if="route.mode !== 'proxyip'">
+                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div>
+                              <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">账号（留空=公开节点）</label>
+                              <input type="text" x-model="route.username" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                            </div>
+                            <div>
+                              <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">密码（留空=无密码）</label>
+                              <input type="password" x-model="route.password" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
+                            </div>
+                          </div>
+                        </template>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">作用域</label>
+                            <select x-model="route.scope" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm">
+                              <option value="fallback">失败回源</option>
+                              <option value="global">全局强制</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="flex justify-end">
+                          <button type="button" class="text-xs text-red-500" x-on:click="removeProxyRouteRow(index)">删除此反代</button>
+                        </div>
+                      </div>
                     </div>
                   </template>
                 </div>
                 <button type="button" class="mt-3 px-3 py-1.5 rounded-lg bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 text-sm" x-on:click="addProxyRouteRow()">添加地区反代</button>
-                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                  按 EDT 面板习惯填写：选择 PROXYIP 或其他代理，填写域名/IP、端口与账号。这里只生成公开路由引用，真实配置由服务端 PROXY_ROUTE_SECRETS 保存。
-                </p>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">按 EDT 面板习惯填写：地址与端口写在一个框里，账号密码留空表示公开节点。</p>
               </div>
 
               <label class="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30 hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors cursor-pointer">

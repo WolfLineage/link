@@ -32,6 +32,16 @@ function escapeRegex(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// Some upstream feeds ship a malformed Japan flag (regional indicator J + R).
+// Normalize it before country detection/group naming so clients show 🇯🇵.
+const BROKEN_JP_FLAG = '\u{1F1EF}\u{1F1F7}';
+const JP_FLAG = '\u{1F1EF}\u{1F1F5}';
+
+export function normalizeNodeNameEmoji(name) {
+    if (typeof name !== 'string' || !name.includes(BROKEN_JP_FLAG)) return name;
+    return name.split(BROKEN_JP_FLAG).join(JP_FLAG);
+}
+
 /**
  * Map each configured emoji to the country resolved from its keyword.
  * Group names then display the user's emoji instead of the hardcoded flag.
@@ -70,11 +80,24 @@ export function parseKeywordEmojiRules(raw) {
 }
 
 export function applyKeywordEmojiRules(proxies, rules) {
-    if (!Array.isArray(rules) || rules.length === 0 || !Array.isArray(proxies)) {
-        return proxies;
-    }
+    if (!Array.isArray(proxies)) return proxies;
 
-    return proxies.map(proxy => {
+    const needsNormalization = proxies.some(proxy =>
+        proxy && typeof proxy === 'object' && typeof proxy.tag === 'string' && proxy.tag.includes(BROKEN_JP_FLAG)
+    );
+    if (!needsNormalization && (!Array.isArray(rules) || rules.length === 0)) return proxies;
+
+    const normalized = needsNormalization
+        ? proxies.map(proxy => {
+            if (!proxy || typeof proxy !== 'object' || typeof proxy.tag !== 'string') return proxy;
+            const tag = normalizeNodeNameEmoji(proxy.tag);
+            return tag === proxy.tag ? proxy : { ...proxy, tag };
+        })
+        : proxies;
+
+    if (!Array.isArray(rules) || rules.length === 0) return normalized;
+
+    return normalized.map(proxy => {
         if (!proxy || typeof proxy !== 'object' || typeof proxy.tag !== 'string' || !proxy.tag) {
             return proxy;
         }

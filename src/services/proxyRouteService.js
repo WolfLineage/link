@@ -161,21 +161,21 @@ export function buildProxyRouteToken(endpoint, uuid) {
 }
 
 function parseCredentialFields(address, protocol) {
-    if (protocol === 'proxyip') {
-        return { hostname: address.split('/')[0], port: inferPortFromAddress(address, 443) };
-    }
+    if (protocol === 'proxyip') return proxyipFields(address);
     const at = address.lastIndexOf('@');
     const auth = at > -1 ? address.slice(0, at) : '';
     const hostPort = at > -1 ? address.slice(at + 1) : address;
-    const [username, ...passwordParts] = auth.split(':');
-    const password = passwordParts.join(':');
     const split = splitHostPort(hostPort);
-    return {
-        ...(username ? { username: decodeURIComponent(username) } : {}),
-        ...(password ? { password: decodeURIComponent(password) } : {}),
-        hostname: split.hostname,
-        port: split.port || inferPort(protocol)
-    };
+    const fields = { hostname: split.hostname, port: split.port || inferPort(protocol) };
+    if (auth) {
+        const colon = auth.indexOf(':');
+        fields.username = decodeURIComponent(colon > -1 ? auth.slice(0, colon) : auth);
+        if (colon > -1) {
+            const password = auth.slice(colon + 1);
+            if (password) fields.password = decodeURIComponent(password);
+        }
+    }
+    return fields;
 }
 
 function splitHostPort(value) {

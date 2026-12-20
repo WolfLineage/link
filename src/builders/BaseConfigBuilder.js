@@ -3,7 +3,7 @@ import { createStableProviderName, deepCopy, tryDecodeSubscriptionLines, decodeB
 import { createTranslator } from '../i18n/index.js';
 import { generateRules, getOutbounds, PREDEFINED_RULE_SETS } from '../config/index.js';
 import { applyKeywordDomains } from '../services/keywordDomainService.js';
-import { applyKeywordEmojiRules, buildEmojiCountryMap } from '../services/keywordEmojiService.js';
+import { applyKeywordEmojiRules, buildEmojiCountryMap, normalizeNodeNameEmoji } from '../services/keywordEmojiService.js';
 import { applyIpMask } from '../services/ipMaskService.js';
 import { applyProxyRoutes } from '../services/proxyRouteService.js';
 
@@ -62,12 +62,13 @@ export class BaseConfigBuilder {
     // Country detection prefers the user-configured emoji so the group label
     // reflects the flag the user chose, not the hardcoded one.
     resolveCountryFromName(name) {
+        const normalized = normalizeNodeNameEmoji(name);
         if (this.emojiCountryMap) {
             for (const [emoji, info] of Object.entries(this.emojiCountryMap)) {
-                if (typeof name === 'string' && name.includes(emoji)) return info;
+                if (typeof normalized === 'string' && normalized.includes(emoji)) return info;
             }
         }
-        return parseCountryFromNodeName(name);
+        return parseCountryFromNodeName(normalized);
     }
 
     async build() {

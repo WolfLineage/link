@@ -1,7 +1,7 @@
 export const formLogicFn = (t) => {
     window.formData = function () {
         // Inline parseSurgeConfigInput to make it available in toString()
-        const makeProxyRouteRow = () => ({ region: '', mode: 'proxyip', host: '', port: '', username: '', password: '', scope: 'fallback' });
+        const makeProxyRouteRow = () => ({ region: '', mode: 'proxyip', endpoint: '', username: '', password: '', scope: 'fallback', expanded: true });
 
         const normalizeProxyRouteId = (value) => {
             const text = String(value || '').trim().toLowerCase().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '');
@@ -17,6 +17,17 @@ export const formLogicFn = (t) => {
                 return code;
             }
             return text;
+        };
+
+        const makeLineRow = (value = '') => ({ value, expanded: false });
+
+        const rowsToText = (rows) => (rows || []).map(row => String(row.value || '').trim()).filter(Boolean).join('\n');
+
+        const textToRows = (raw) => {
+            const text = String(raw || '').trim();
+            if (!text) return [makeLineRow()];
+            const rows = text.split(/\r?\n/).map(line => makeLineRow(line.trim())).filter(row => row.value && !row.value.startsWith('#'));
+            return rows.length ? rows : [makeLineRow()];
         };
 
         const parseSurgeValue = (rawValue = '') => {
@@ -103,7 +114,9 @@ export const formLogicFn = (t) => {
             subconverterCopied: false,
             groupByCountry: false,
             keywordDomains: '',
+            keywordDomainRows: [makeLineRow()],
             keywordEmoji: '',
+            keywordEmojiRows: [makeLineRow()],
             ipMask: false,
             proxyRoutes: '',
             proxyRouteRows: [{ region: '', mode: 'proxyip', host: '', port: '', username: '', password: '', scope: 'fallback' }],
@@ -159,7 +172,9 @@ export const formLogicFn = (t) => {
                 this.showAdvanced = localStorage.getItem('advancedToggle') === 'true';
                 this.groupByCountry = localStorage.getItem('groupByCountry') === 'true';
                 this.keywordDomains = localStorage.getItem('keywordDomains') || '';
+                this.keywordDomainRows = textToRows(this.keywordDomains);
                 this.keywordEmoji = localStorage.getItem('keywordEmoji') || '';
+                this.keywordEmojiRows = textToRows(this.keywordEmoji);
                 this.ipMask = localStorage.getItem('ipMask') === 'true';
                 this.proxyRoutes = localStorage.getItem('proxyRoutes') || '';
                 this.proxyRouteRows = this.parseProxyRouteRows(this.proxyRoutes);
@@ -230,8 +245,10 @@ export const formLogicFn = (t) => {
                 });
                 this.$watch('showAdvanced', val => localStorage.setItem('advancedToggle', val));
                 this.$watch('groupByCountry', val => localStorage.setItem('groupByCountry', val));
-                this.$watch('keywordDomains', val => localStorage.setItem('keywordDomains', val));
-                this.$watch('keywordEmoji', val => localStorage.setItem('keywordEmoji', val));
+                this.$watch('keywordDomains', val => { localStorage.setItem('keywordDomains', val); if (!this._restoringPreset) this.keywordDomainRows = textToRows(val); });
+                this.$watch('keywordDomainRows', val => { if (!this._restoringPreset) this.keywordDomains = rowsToText(val); }, { deep: true });
+                this.$watch('keywordEmoji', val => { localStorage.setItem('keywordEmoji', val); if (!this._restoringPreset) this.keywordEmojiRows = textToRows(val); });
+                this.$watch('keywordEmojiRows', val => { if (!this._restoringPreset) this.keywordEmoji = rowsToText(val); }, { deep: true });
                 this.$watch('ipMask', val => localStorage.setItem('ipMask', val));
                 this.$watch('proxyRoutes', val => {
                     localStorage.setItem('proxyRoutes', val);
@@ -262,7 +279,7 @@ export const formLogicFn = (t) => {
 
                 // Auto-save current preset whenever a config field changes.
                 const presetFields = [
-                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'proxyRoutes',
+                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'proxyRoutes', 'keywordDomainRows', 'keywordEmojiRows',
                     'includeAutoSelect', 'enableClashUI', 'externalController', 'externalUiDownloadUrl',
                     'configType', 'configEditor', 'customUA', 'customShortCode',
                     'selectedPredefinedRule', 'selectedRules'
@@ -289,6 +306,8 @@ export const formLogicFn = (t) => {
                     groupByCountry: this.groupByCountry,
                     keywordDomains: this.keywordDomains,
                     keywordEmoji: this.keywordEmoji,
+                    keywordDomainRows: JSON.parse(JSON.stringify(this.keywordDomainRows || [])),
+                    keywordEmojiRows: JSON.parse(JSON.stringify(this.keywordEmojiRows || [])),
                     ipMask: this.ipMask,
                     proxyRoutes: this.proxyRoutes,
                     includeAutoSelect: this.includeAutoSelect,
@@ -315,7 +334,7 @@ export const formLogicFn = (t) => {
             _applySnapshot(snap) {
                 if (!snap) return;
                 const fields = [
-                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'proxyRoutes',
+                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'proxyRoutes', 'keywordDomainRows', 'keywordEmojiRows',
                     'includeAutoSelect', 'enableClashUI', 'externalController', 'externalUiDownloadUrl',
                     'configType', 'configEditor', 'customUA', 'customShortCode',
                     'selectedPredefinedRule', 'selectedRules'
@@ -323,6 +342,8 @@ export const formLogicFn = (t) => {
                 fields.forEach(f => {
                     if (snap[f] !== undefined) this[f] = snap[f];
                 });
+                if (Array.isArray(snap.keywordDomainRows)) this.keywordDomainRows = JSON.parse(JSON.stringify(snap.keywordDomainRows));
+                if (Array.isArray(snap.keywordEmojiRows)) this.keywordEmojiRows = JSON.parse(JSON.stringify(snap.keywordEmojiRows));
                 // Restore child components via events
                 if (snap.customRulesJson) {
                     try {
@@ -414,6 +435,15 @@ export const formLogicFn = (t) => {
                 localStorage.setItem('configPresets', JSON.stringify(this.configPresets));
             },
 
+            addLineRow(target) {
+                this[target].push(makeLineRow());
+            },
+
+            removeLineRow(target, index) {
+                this[target].splice(index, 1);
+                if (this[target].length === 0) this[target].push(makeLineRow());
+            },
+
             addProxyRouteRow() {
                 this.proxyRouteRows.push(makeProxyRouteRow());
             },
@@ -443,12 +473,11 @@ export const formLogicFn = (t) => {
                     const decoded = decodeURIComponent(hostPart || '');
                     const at = decoded.lastIndexOf('@');
                     const auth = at > -1 ? decoded.slice(0, at) : '';
-                    const hostPort = at > -1 ? decoded.slice(at + 1) : decoded;
-                    const [username, ...passwordParts] = auth.split(':');
-                    const portIndex = hostPort.lastIndexOf(':');
-                    const host = portIndex > -1 && /^\d+$/.test(hostPort.slice(portIndex + 1)) ? hostPort.slice(0, portIndex) : hostPort;
-                    const port = portIndex > -1 && /^\d+$/.test(hostPort.slice(portIndex + 1)) ? hostPort.slice(portIndex + 1) : '';
-                    return { region, mode: ['proxyip','socks5','http','https','turn','sstp'].includes(mode) ? mode : 'proxyip', host, port, username, password: passwordParts.join(':'), scope };
+                    const endpoint = at > -1 ? decoded.slice(at + 1) : decoded;
+                    const colon = auth.indexOf(':');
+                    const username = colon > -1 ? auth.slice(0, colon) : auth;
+                    const password = colon > -1 ? auth.slice(colon + 1) : '';
+                    return { region, mode: ['proxyip','socks5','http','https','turn','sstp'].includes(mode) ? mode : 'proxyip', endpoint, username, password, scope, expanded: false };
                 }).filter(Boolean);
                 return rows.length ? rows : [makeProxyRouteRow()];
             },
@@ -456,12 +485,10 @@ export const formLogicFn = (t) => {
             buildProxyRoutesText(rows) {
                 return (rows || []).map(row => {
                     const region = normalizeRegionKeyword(row.region);
-                    const host = String(row.host || '').trim();
-                    if (!region || !host) return '';
+                    const endpoint = String(row.endpoint || '').trim();
+                    if (!region || !endpoint) return '';
                     const mode = ['proxyip','socks5','http','https','turn','sstp'].includes(row.mode) ? row.mode : 'proxyip';
-                    let target = host;
-                    const port = String(row.port || '').trim();
-                    if (port) target = `${target}:${port}`;
+                    let target = endpoint;
                     if (mode !== 'proxyip') {
                         const username = String(row.username || '').trim();
                         const password = String(row.password || '').trim();
@@ -523,11 +550,13 @@ export const formLogicFn = (t) => {
                 if (this.groupByCountry) {
                     params.append('group_by_country', 'true');
                 }
-                if (this.keywordDomains && this.keywordDomains.trim()) {
-                    params.append('keywordDomains', this.keywordDomains.trim());
+                const keywordDomainsText = rowsToText(this.keywordDomainRows);
+                if (keywordDomainsText) {
+                    params.append('keywordDomains', keywordDomainsText);
                 }
-                if (this.keywordEmoji && this.keywordEmoji.trim()) {
-                    params.append('keywordEmoji', this.keywordEmoji.trim());
+                const keywordEmojiText = rowsToText(this.keywordEmojiRows);
+                if (keywordEmojiText) {
+                    params.append('keywordEmoji', keywordEmojiText);
                 }
                 if (this.ipMask) params.append('ipMask', 'true');
                 const proxyRoutesText = this.buildProxyRoutesText(this.proxyRouteRows);
@@ -697,8 +726,10 @@ export const formLogicFn = (t) => {
                     params.append('groupOverrides', JSON.stringify(groupOverrides));
 
                     if (this.groupByCountry) params.append('group_by_country', 'true');
-                    if (this.keywordDomains && this.keywordDomains.trim()) params.append('keywordDomains', this.keywordDomains.trim());
-                    if (this.keywordEmoji && this.keywordEmoji.trim()) params.append('keywordEmoji', this.keywordEmoji.trim());
+                    const keywordDomainsText = rowsToText(this.keywordDomainRows);
+                    const keywordEmojiText = rowsToText(this.keywordEmojiRows);
+                    if (keywordDomainsText) params.append('keywordDomains', keywordDomainsText);
+                    if (keywordEmojiText) params.append('keywordEmoji', keywordEmojiText);
                     if (this.ipMask) params.append('ipMask', 'true');
                     const proxyRoutesText = this.buildProxyRoutesText(this.proxyRouteRows);
                     if (proxyRoutesText) params.append('proxyRoutes', proxyRoutesText);
@@ -971,8 +1002,8 @@ export const formLogicFn = (t) => {
 
                 // Extract other parameters
                 this.groupByCountry = params.get('group_by_country') === 'true';
-                if (params.has('keywordDomains')) this.keywordDomains = params.get('keywordDomains') || '';
-                if (params.has('keywordEmoji')) this.keywordEmoji = params.get('keywordEmoji') || '';
+                if (params.has('keywordDomains')) { this.keywordDomains = params.get('keywordDomains') || ''; this.keywordDomainRows = textToRows(this.keywordDomains); }
+                if (params.has('keywordEmoji')) { this.keywordEmoji = params.get('keywordEmoji') || ''; this.keywordEmojiRows = textToRows(this.keywordEmoji); }
                 if (params.has('ipMask')) this.ipMask = params.get('ipMask') === 'true';
                 if (params.has('proxyRoutes')) {
                     this.proxyRoutes = params.get('proxyRoutes') || '';

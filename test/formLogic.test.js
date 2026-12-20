@@ -39,16 +39,18 @@ describe('formLogic toString fix', () => {
     const data = fn(fakeWindow).formData();
 
     data.proxyRouteRows = [
-      { region: '🇯🇵', mode: 'proxyip', host: 'jp-proxy.example.com', port: '443', username: '', password: '', scope: 'fallback' },
-      { region: 'US', mode: 'socks5', host: 'us-proxy.example.com', port: '1080', username: 'u', password: 'p', scope: 'global' }
+      { region: '🇯🇵', mode: 'proxyip', endpoint: 'jp-proxy.example.com:443', username: '', password: '', scope: 'fallback' },
+      { region: 'US', mode: 'socks5', endpoint: 'us-proxy.example.com:1080', username: 'u', password: 'p', scope: 'global' },
+      { region: 'SG', mode: 'socks5', endpoint: 'sg-proxy.example.com:1080', username: '', password: '', scope: 'fallback' }
     ];
 
     expect(data.buildProxyRoutesText(data.proxyRouteRows)).toBe(
-      'jp=proxyip://jp-proxy.example.com:443\nUS=socks5://u:p@us-proxy.example.com:1080,global'
+      'jp=proxyip://jp-proxy.example.com:443\nUS=socks5://u:p@us-proxy.example.com:1080,global\nSG=socks5://sg-proxy.example.com:1080'
     );
 
-    const rows = data.parseProxyRouteRows('HK=proxyip://hk.example.com:443\nUS=socks5://u:p@us.example.com:1080,global');
-    expect(rows[0]).toMatchObject({ region: 'HK', mode: 'proxyip', host: 'hk.example.com', port: '443', scope: 'fallback' });
-    expect(rows[1]).toMatchObject({ region: 'US', mode: 'socks5', host: 'us.example.com', port: '1080', username: 'u', password: 'p', scope: 'global' });
+    const rows = data.parseProxyRouteRows('HK=proxyip://hk.example.com:443\nUS=socks5://u:p@us.example.com:1080,global\nSG=socks5://sg.example.com:1080');
+    expect(rows[0]).toMatchObject({ region: 'HK', mode: 'proxyip', endpoint: 'hk.example.com:443', scope: 'fallback' });
+    expect(rows[1]).toMatchObject({ region: 'US', mode: 'socks5', endpoint: 'us.example.com:1080', username: 'u', password: 'p', scope: 'global' });
+    expect(rows[2]).toMatchObject({ region: 'SG', mode: 'socks5', endpoint: 'sg.example.com:1080', username: '', password: '' });
   });
 });
