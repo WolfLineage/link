@@ -41,8 +41,6 @@ export function normalizeRuntime(runtime = {}) {
         config: {
             configTtlSeconds: runtime.config?.configTtlSeconds ?? DEFAULTS.configTtlSeconds,
             shortLinkTtlSeconds: runtime.config?.shortLinkTtlSeconds ?? null,
-            proxyRouteSecrets: runtime.config?.proxyRouteSecrets ?? '',
-            proxyRouteUuid: runtime.config?.proxyRouteUuid ?? 'voxy-route'
         }
     };
 }

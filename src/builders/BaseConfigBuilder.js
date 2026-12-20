@@ -5,7 +5,6 @@ import { generateRules, getOutbounds, PREDEFINED_RULE_SETS } from '../config/ind
 import { applyKeywordDomains } from '../services/keywordDomainService.js';
 import { applyKeywordEmojiRules, buildEmojiCountryMap } from '../services/keywordEmojiService.js';
 import { applyIpMask } from '../services/ipMaskService.js';
-import { applyProxyRoutes } from '../services/proxyRouteService.js';
 
 export class BaseConfigBuilder {
     constructor(inputString, baseConfig, lang, userAgent, groupByCountry = false, includeAutoSelect = true) {
@@ -25,9 +24,6 @@ export class BaseConfigBuilder {
         this.keywordDomains = null;
         this.keywordEmojiRules = null;
         this.ipMaskEnabled = false;
-        this.proxyRoutes = [];
-        this.proxyRouteSecrets = {};
-        this.proxyRouteUuid = 'voxy-route';
         this.customGroups = [];
         this.groupOverrides = [];
     }
@@ -42,12 +38,6 @@ export class BaseConfigBuilder {
 
     setIpMask(enabled) {
         this.ipMaskEnabled = enabled === true || enabled === 'true';
-    }
-
-    setProxyRoutes(rules, secrets = {}, uuid = 'voxy-route') {
-        this.proxyRoutes = Array.isArray(rules) ? rules : [];
-        this.proxyRouteSecrets = secrets && typeof secrets === 'object' ? secrets : {};
-        this.proxyRouteUuid = uuid || 'voxy-route';
     }
 
     setKeywordDomains(pools) {
@@ -75,11 +65,6 @@ export class BaseConfigBuilder {
         // Assign domains from keyword pools (before any other name changes).
         customItems = applyKeywordDomains(customItems, this.keywordDomains);
         customItems = applyIpMask(customItems, this.ipMaskEnabled);
-        customItems = customItems.map(proxy => {
-            if (!proxy || typeof proxy !== 'object' || !proxy.tag) return proxy;
-            return { ...proxy, __proxyRouteRawTag: proxy.tag };
-        });
-        customItems = applyProxyRoutes(customItems, this.proxyRoutes, this.proxyRouteSecrets, this.proxyRouteUuid);
         customItems = applyKeywordEmojiRules(customItems, this.keywordEmojiRules);
         this.addCustomItems(customItems);
         this.addSelectors();
@@ -246,9 +231,6 @@ export class BaseConfigBuilder {
      * @returns {boolean} - True if format can be used as provider
      */
     isCompatibleProviderFormat(format) {
-        // Per-node proxy-route rewrites require inline nodes; remote provider
-        // members cannot be modified by the converter.
-        if (this.proxyRoutes.length > 0) return false;
         return false;  // Default: no provider support
     }
 

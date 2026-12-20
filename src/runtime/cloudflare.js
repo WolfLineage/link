@@ -6,8 +6,6 @@ export function createCloudflareRuntime(env) {
         assetFetcher: env?.ASSETS ? (request) => env.ASSETS.fetch(request) : null,
         logger: console,
         config: {
-            proxyRouteSecrets: env?.PROXY_ROUTE_SECRETS || '',
-            proxyRouteUuid: env?.UUID || env?.uuid || 'voxy-route'
         }
     };
 }

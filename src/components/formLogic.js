@@ -1,23 +1,8 @@
 export const formLogicFn = (t) => {
     window.formData = function () {
         // Inline parseSurgeConfigInput to make it available in toString()
-        const makeProxyRouteRow = () => ({ region: '', mode: 'proxyip', endpoint: '', username: '', password: '', scope: 'fallback', expanded: true });
 
-        const normalizeProxyRouteId = (value) => {
-            const text = String(value || '').trim().toLowerCase().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '');
-            return text || 'route';
-        };
 
-        const normalizeRegionKeyword = (value) => {
-            const text = String(value || '').trim();
-            if (!text) return '';
-            const flagMatch = text.match(/[\u{1F1E6}-\u{1F1FF}]{2}/u);
-            if (flagMatch) {
-                const code = String.fromCodePoint(...Array.from(flagMatch[0]).map(ch => ch.codePointAt(0) - 0x1F1E6 + 65)).toLowerCase();
-                return code;
-            }
-            return text;
-        };
 
         const makeEmojiRow = (row = {}) => ({ keyword: row.keyword || '', emoji: row.emoji || '', mode: row.mode || 'add', expanded: false });
 
@@ -159,8 +144,6 @@ export const formLogicFn = (t) => {
             keywordEmoji: '',
             keywordEmojiRows: [makeEmojiRow()],
             ipMask: false,
-            proxyRoutes: '',
-            proxyRouteRows: [makeProxyRouteRow()],
             includeAutoSelect: true,
             enableClashUI: false,
             externalController: '',
@@ -217,8 +200,6 @@ export const formLogicFn = (t) => {
                 this.keywordEmoji = localStorage.getItem('keywordEmoji') || '';
                 this.keywordEmojiRows = textToEmojiRows(this.keywordEmoji);
                 this.ipMask = localStorage.getItem('ipMask') === 'true';
-                this.proxyRoutes = localStorage.getItem('proxyRoutes') || '';
-                this.proxyRouteRows = this.parseProxyRouteRows(this.proxyRoutes);
                 this.includeAutoSelect = localStorage.getItem('includeAutoSelect') !== 'false';
                 this.enableClashUI = localStorage.getItem('enableClashUI') === 'true';
                 this.externalController = localStorage.getItem('externalController') || '';
@@ -291,15 +272,6 @@ export const formLogicFn = (t) => {
                 this.$watch('keywordEmoji', val => localStorage.setItem('keywordEmoji', val));
                 this.$watch('keywordEmojiRows', val => { if (!this._restoringPreset) this.keywordEmoji = emojiRowsToText(val); }, { deep: true });
                 this.$watch('ipMask', val => localStorage.setItem('ipMask', val));
-                this.$watch('proxyRoutes', val => {
-                    localStorage.setItem('proxyRoutes', val);
-                    if (this._restoringPreset) return;
-                    this.proxyRouteRows = this.parseProxyRouteRows(val);
-                });
-                this.$watch('proxyRouteRows', val => {
-                    if (this._restoringPreset) return;
-                    this.proxyRoutes = this.buildProxyRoutesText(val);
-                }, { deep: true });
                 this.$watch('selectedPredefinedRule', val => localStorage.setItem('selectedPredefinedRule', val));
                 this.$watch('selectedRules', val => localStorage.setItem('selectedRules', JSON.stringify(val)), { deep: true });
                 this.$watch('includeAutoSelect', val => localStorage.setItem('includeAutoSelect', val));
@@ -320,7 +292,7 @@ export const formLogicFn = (t) => {
 
                 // Auto-save current preset whenever a config field changes.
                 const presetFields = [
-                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'proxyRoutes', 'keywordDomainRows', 'keywordEmojiRows',
+                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'keywordDomainRows', 'keywordEmojiRows',
                     'includeAutoSelect', 'enableClashUI', 'externalController', 'externalUiDownloadUrl',
                     'configType', 'configEditor', 'customUA', 'customShortCode',
                     'selectedPredefinedRule', 'selectedRules'
@@ -350,7 +322,6 @@ export const formLogicFn = (t) => {
                     keywordDomainRows: JSON.parse(JSON.stringify(this.keywordDomainRows || [])),
                     keywordEmojiRows: JSON.parse(JSON.stringify(this.keywordEmojiRows || [])),
                     ipMask: this.ipMask,
-                    proxyRoutes: this.proxyRoutes,
                     includeAutoSelect: this.includeAutoSelect,
                     enableClashUI: this.enableClashUI,
                     externalController: this.externalController,
@@ -375,7 +346,7 @@ export const formLogicFn = (t) => {
             _applySnapshot(snap) {
                 if (!snap) return;
                 const fields = [
-                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'proxyRoutes', 'keywordDomainRows', 'keywordEmojiRows',
+                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'keywordDomainRows', 'keywordEmojiRows',
                     'includeAutoSelect', 'enableClashUI', 'externalController', 'externalUiDownloadUrl',
                     'configType', 'configEditor', 'customUA', 'customShortCode',
                     'selectedPredefinedRule', 'selectedRules'
@@ -499,61 +470,6 @@ export const formLogicFn = (t) => {
             addDomainRow() { this.keywordDomainRows.push(makeDomainRow()); },
             removeDomainRow(index) { this.keywordDomainRows.splice(index, 1); if (!this.keywordDomainRows.length) this.keywordDomainRows.push(makeDomainRow()); },
 
-            addProxyRouteRow() {
-                this.proxyRouteRows.push(makeProxyRouteRow());
-            },
-
-            removeProxyRouteRow(index) {
-                this.proxyRouteRows.splice(index, 1);
-                if (this.proxyRouteRows.length === 0) this.proxyRouteRows.push(makeProxyRouteRow());
-            },
-
-            parseProxyRouteRows(raw) {
-                const text = String(raw || '').trim();
-                if (!text) return [makeProxyRouteRow()];
-                const rows = text.split(/\r?\n/).map(line => {
-                    const trimmed = line.trim();
-                    if (!trimmed || trimmed.startsWith('#')) return null;
-                    const eq = trimmed.indexOf('=');
-                    if (eq < 1) return null;
-                    const region = normalizeRegionKeyword(trimmed.slice(0, eq).trim());
-                    let tail = trimmed.slice(eq + 1).trim();
-                    let scope = 'fallback';
-                    const parts = tail.split(/,(?![^@]*@)/).map(part => part.trim()).filter(Boolean);
-                    if (parts.length > 1 && /^(fallback|global)$/i.test(parts[parts.length - 1])) {
-                        scope = parts.pop().toLowerCase();
-                    }
-                    const id = parts.join(',').trim();
-                    const [mode, hostPart] = id.includes('://') ? id.split('://', 2) : ['proxyip', id];
-                    const decoded = decodeURIComponent(hostPart || '');
-                    const at = decoded.lastIndexOf('@');
-                    const auth = at > -1 ? decoded.slice(0, at) : '';
-                    const endpoint = at > -1 ? decoded.slice(at + 1) : decoded;
-                    const colon = auth.indexOf(':');
-                    const username = colon > -1 ? auth.slice(0, colon) : auth;
-                    const password = colon > -1 ? auth.slice(colon + 1) : '';
-                    return { region, mode: ['proxyip','socks5','http','https','turn','sstp'].includes(mode) ? mode : 'proxyip', endpoint, username, password, scope, expanded: false };
-                }).filter(Boolean);
-                return rows.length ? rows : [makeProxyRouteRow()];
-            },
-
-            buildProxyRoutesText(rows) {
-                return (rows || []).map(row => {
-                    const region = normalizeRegionKeyword(row.region);
-                    const endpoint = String(row.endpoint || '').trim();
-                    if (!region || !endpoint) return '';
-                    const mode = ['proxyip','socks5','http','https','turn','sstp'].includes(row.mode) ? row.mode : 'proxyip';
-                    let target = endpoint;
-                    if (mode !== 'proxyip') {
-                        const username = String(row.username || '').trim();
-                        const password = String(row.password || '').trim();
-                        if (username || password) target = `${username}:${password}@${target}`;
-                    }
-                    const suffix = row.scope === 'global' ? ',global' : '';
-                    return `${region}=${mode}://${target}${suffix}`;
-                }).filter(Boolean).join('\n');
-            },
-
             toggleAccordion(section) {
                 this.accordionSections[section] = !this.accordionSections[section];
             },
@@ -614,8 +530,6 @@ export const formLogicFn = (t) => {
                     params.append('keywordEmoji', keywordEmojiText);
                 }
                 if (this.ipMask) params.append('ipMask', 'true');
-                const proxyRoutesText = this.buildProxyRoutesText(this.proxyRouteRows);
-                if (proxyRoutesText) params.append('proxyRoutes', proxyRoutesText);
 
                 // Include lang parameter so subconverter gets correct group names
                 const appLang = window.APP_LANG || 'zh-CN';
@@ -786,8 +700,6 @@ export const formLogicFn = (t) => {
                     if (keywordDomainsText) params.append('keywordDomains', keywordDomainsText);
                     if (keywordEmojiText) params.append('keywordEmoji', keywordEmojiText);
                     if (this.ipMask) params.append('ipMask', 'true');
-                    const proxyRoutesText = this.buildProxyRoutesText(this.proxyRouteRows);
-                    if (proxyRoutesText) params.append('proxyRoutes', proxyRoutesText);
                     if (!this.includeAutoSelect) params.append('include_auto_select', 'false');
                     if (this.enableClashUI) params.append('enable_clash_ui', 'true');
                     if (this.externalController) params.append('external_controller', this.externalController);
@@ -1060,10 +972,6 @@ export const formLogicFn = (t) => {
                 if (params.has('keywordDomains')) { this.keywordDomains = params.get('keywordDomains') || ''; this.keywordDomainRows = textToDomainRows(this.keywordDomains); }
                 if (params.has('keywordEmoji')) { this.keywordEmoji = params.get('keywordEmoji') || ''; this.keywordEmojiRows = textToEmojiRows(this.keywordEmoji); }
                 if (params.has('ipMask')) this.ipMask = params.get('ipMask') === 'true';
-                if (params.has('proxyRoutes')) {
-                    this.proxyRoutes = params.get('proxyRoutes') || '';
-                    this.proxyRouteRows = this.parseProxyRouteRows(this.proxyRoutes);
-                }
                 this.includeAutoSelect = params.get('include_auto_select') !== 'false';
                 this.enableClashUI = params.get('enable_clash_ui') === 'true';
 

@@ -12,8 +12,6 @@ export function createNodeRuntime(env = process.env) {
         config: {
             configTtlSeconds: parseNumber(env.CONFIG_TTL_SECONDS) ?? undefined,
             shortLinkTtlSeconds: parseNumber(env.SHORT_LINK_TTL_SECONDS) || null,
-            proxyRouteSecrets: env.PROXY_ROUTE_SECRETS || '',
-            proxyRouteUuid: env.UUID || 'voxy-route'
         }
     };
 }
