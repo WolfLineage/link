@@ -85,10 +85,11 @@ describe('applyProxyRoutes', () => {
         expect(result[0].transport.path).toContain('hk-proxy.example.com:443');
         expect(result[0].transport.path.match(/:443/g)).toHaveLength(1);
         expect(result[0].transport.headers.host).toBe('example.com');
-        expect(result[1].transport.service_name.startsWith('/video/')).toBe(true);
+        expect(result[1].transport.service_name).toBe('/socks5=user:pass@us-socks.example.com:1080');
         expect(result[2]).toBe(proxies[2]);
         const serialized = JSON.stringify(result);
-        expect(serialized).not.toContain('user:pass');
+        expect(serialized).not.toContain('socks5://');
+        expect(serialized).toContain('/socks5=user:pass@us-socks.example.com:1080');
         expect(serialized).not.toContain('socks5://');
     });
 

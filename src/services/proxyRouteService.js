@@ -217,16 +217,19 @@ function pickRule(rules, name) {
 }
 
 function routePath(rule, token, endpoint) {
-    // EDT's `/video/<token>` chain-proxy path supports socks5/http/https/turn/sstp,
-    // but proxyip must use `/proxyip=<host:port>`.
+    // Use EDT panel-native path directives. `/video/<token>` is the share-link
+    // remark syntax, not what the panel writes for normal reverse proxies.
     if (token.type === 'proxyip') {
         const host = token.payload.hostname;
         const address = host.startsWith('[') ? `${host}:${token.payload.port}` : `${host}:${token.payload.port}`;
         return `/proxyip=${address}`;
     }
-    // `/video/<token>` is EDT's native chain-proxy path. The token hides the
-    // real proxy endpoint from every client-visible configuration field.
-    return `/video/${token.value}`;
+
+    const { username, password, hostname, port } = token.payload;
+    const host = hostname.startsWith('[') ? `${hostname}:${port}` : `${hostname}:${port}`;
+    const auth = username ? `${username}${password ? `:${password}` : ''}@${host}` : host;
+    const directive = token.type === 'socks5' ? 'socks5' : token.type;
+    return `/${directive}=${auth}`;
 }
 
 /**

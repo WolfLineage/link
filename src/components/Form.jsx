@@ -236,7 +236,9 @@ export const Form = (props) => {
                             <button type="button" class="px-3 py-1.5 rounded border text-sm" x-bind:class="row.mode === 'replace' ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30' : 'border-gray-200 dark:border-gray-600'" x-on:click="row.mode = 'replace'">替换 replace</button>
                           </div>
                         </div>
-                        <div class="flex justify-end">
+                        <div class="flex justify-end gap-3">
+                          <button type="button" class="text-xs text-gray-500" x-on:click="moveEmojiRow(index, -1)" x-bind:disabled="index === 0">上移</button>
+                          <button type="button" class="text-xs text-gray-500" x-on:click="moveEmojiRow(index, 1)" x-bind:disabled="index === keywordEmojiRows.length - 1">下移</button>
                           <button type="button" class="text-xs text-red-500" x-on:click="removeEmojiRow(index)">删除</button>
                         </div>
                       </div>
@@ -269,7 +271,9 @@ export const Form = (props) => {
                           <input type="text" x-model="row.domains" placeholder="voxy-hk-1.pages.dev; voxy-hk-2.pages.dev" class="w-full px-2 py-1.5 rounded border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-sm" />
                         </div>
                         <p class="text-xs text-gray-500 dark:text-gray-400">同一地区写多个域名时随机分配，用英文分号 <code>;</code> 分隔，不要用逗号或换行。</p>
-                        <div class="flex justify-end">
+                        <div class="flex justify-end gap-3">
+                          <button type="button" class="text-xs text-gray-500" x-on:click="moveDomainRow(index, -1)" x-bind:disabled="index === 0">上移</button>
+                          <button type="button" class="text-xs text-gray-500" x-on:click="moveDomainRow(index, 1)" x-bind:disabled="index === keywordDomainRows.length - 1">下移</button>
                           <button type="button" class="text-xs text-red-500" x-on:click="removeDomainRow(index)">删除</button>
                         </div>
                       </div>

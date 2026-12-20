@@ -286,9 +286,9 @@ export const formLogicFn = (t) => {
                 });
                 this.$watch('showAdvanced', val => localStorage.setItem('advancedToggle', val));
                 this.$watch('groupByCountry', val => localStorage.setItem('groupByCountry', val));
-                this.$watch('keywordDomains', val => { localStorage.setItem('keywordDomains', val); if (!this._restoringPreset) this.keywordDomainRows = textToDomainRows(val); });
+                this.$watch('keywordDomains', val => localStorage.setItem('keywordDomains', val));
                 this.$watch('keywordDomainRows', val => { if (!this._restoringPreset) this.keywordDomains = domainRowsToText(val); }, { deep: true });
-                this.$watch('keywordEmoji', val => { localStorage.setItem('keywordEmoji', val); if (!this._restoringPreset) this.keywordEmojiRows = textToEmojiRows(val); });
+                this.$watch('keywordEmoji', val => localStorage.setItem('keywordEmoji', val));
                 this.$watch('keywordEmojiRows', val => { if (!this._restoringPreset) this.keywordEmoji = emojiRowsToText(val); }, { deep: true });
                 this.$watch('ipMask', val => localStorage.setItem('ipMask', val));
                 this.$watch('proxyRoutes', val => {
@@ -476,6 +476,22 @@ export const formLogicFn = (t) => {
                 delete this.configPresets[this.activePreset];
                 this.switchPreset('默认');
                 localStorage.setItem('configPresets', JSON.stringify(this.configPresets));
+            },
+
+            moveEmojiRow(index, offset) {
+                const target = index + offset;
+                if (target < 0 || target >= this.keywordEmojiRows.length) return;
+                const rows = this.keywordEmojiRows.slice();
+                [rows[index], rows[target]] = [rows[target], rows[index]];
+                this.keywordEmojiRows = rows;
+            },
+
+            moveDomainRow(index, offset) {
+                const target = index + offset;
+                if (target < 0 || target >= this.keywordDomainRows.length) return;
+                const rows = this.keywordDomainRows.slice();
+                [rows[index], rows[target]] = [rows[target], rows[index]];
+                this.keywordDomainRows = rows;
             },
 
             addEmojiRow() { this.keywordEmojiRows.push(makeEmojiRow()); },
