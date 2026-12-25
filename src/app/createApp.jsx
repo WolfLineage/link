@@ -10,14 +10,15 @@ import { SingboxConfigBuilder } from '../builders/SingboxConfigBuilder.js';
 import { ClashConfigBuilder } from '../builders/ClashConfigBuilder.js';
 import { SurgeConfigBuilder } from '../builders/SurgeConfigBuilder.js';
 import { createTranslator, resolveLanguage } from '../i18n/index.js';
-import { encodeBase64, tryDecodeSubscriptionLines } from '../utils.js';
+import { encodeBase64, tryDecodeSubscriptionLines, parseCountryFromNodeName } from '../utils.js';
 import { APP_NAME, APP_SUBTITLE } from '../constants.js';
 import { ShortLinkService } from '../services/shortLinkService.js';
 import { ConfigStorageService } from '../services/configStorageService.js';
 import { createSubconverterCompat } from '../services/subconverterCompat.js';
 import { parseKeywordDomains } from '../services/keywordDomainService.js';
-import { parseKeywordEmojiRules } from '../services/keywordEmojiService.js';
+import { parseKeywordEmojiRules, buildEmojiCountryMap } from '../services/keywordEmojiService.js';
 import { applyIpMaskToUriText } from '../services/ipMaskService.js';
+import { applyRegionProxyIpToUriText, parseRegionProxyIpMap } from '../services/regionProxyIpService.js';
 import { parseCustomGroups } from '../services/customGroupService.js';
 import { parseGroupOverrides } from '../services/groupOverrideService.js';
 import { ServiceError, MissingDependencyError } from '../services/errors.js';
@@ -28,6 +29,9 @@ const DEFAULT_USER_AGENT = 'curl/7.74.0';
 
 export function createApp(bindings = {}) {
     const runtime = normalizeRuntime(bindings);
+    const regionProxyIpMap = parseRegionProxyIpMap(runtime.config.regionProxyIpMap);
+    const regionProxyIpMode = runtime.config.regionProxyIpMode === 'append' ? 'append' : 'overwrite';
+    const setRegionProxyIp = (builder) => builder.setRegionProxyIpMap(regionProxyIpMap, regionProxyIpMode);
     const services = {
         shortLinks: runtime.kv ? new ShortLinkService(runtime.kv, { shortLinkTtlSeconds: runtime.config.shortLinkTtlSeconds }) : null,
         configStorage: runtime.kv ? new ConfigStorageService(runtime.kv, { configTtlSeconds: runtime.config.configTtlSeconds }) : null
@@ -124,6 +128,7 @@ export function createApp(bindings = {}) {
             builder.setCustomGroups(parseCustomGroups(c.req.query('customGroups')));
             builder.setGroupOverrides(parseGroupOverrides(c.req.query('groupOverrides')));
             builder.setIpMask(c.req.query('ipMask'));
+            setRegionProxyIp(builder);
             await builder.build();
             const userinfo = builder.getSubscriptionUserinfo();
             if (userinfo) {
@@ -177,6 +182,7 @@ export function createApp(bindings = {}) {
             builder.setCustomGroups(parseCustomGroups(c.req.query('customGroups')));
             builder.setGroupOverrides(parseGroupOverrides(c.req.query('groupOverrides')));
             builder.setIpMask(c.req.query('ipMask'));
+            setRegionProxyIp(builder);
             await builder.build();
             const userinfo = builder.getSubscriptionUserinfo();
             const headers = { 'Content-Type': 'text/yaml; charset=utf-8' };
@@ -225,6 +231,7 @@ export function createApp(bindings = {}) {
             builder.setCustomGroups(parseCustomGroups(c.req.query('customGroups')));
             builder.setGroupOverrides(parseGroupOverrides(c.req.query('groupOverrides')));
             builder.setIpMask(c.req.query('ipMask'));
+            setRegionProxyIp(builder);
             builder.setSubscriptionUrl(c.req.url);
             await builder.build();
 
@@ -325,7 +332,18 @@ export function createApp(bindings = {}) {
         }
 
         const ipMaskEnabled = c.req.query('ipMask') === 'true';
-        const finalString = applyIpMaskToUriText(finalProxyList.join('\n'), ipMaskEnabled);
+        let finalText = applyIpMaskToUriText(finalProxyList.join('\n'), ipMaskEnabled);
+        const emojiCountryMap = buildEmojiCountryMap(parseKeywordEmojiRules(c.req.query('keywordEmoji')));
+        finalText = applyRegionProxyIpToUriText(finalText, regionProxyIpMap, {
+            resolveCountry: name => {
+                for (const [emoji, info] of Object.entries(emojiCountryMap)) {
+                    if (name.includes(emoji)) return info;
+                }
+                return parseCountryFromNodeName(name);
+            },
+            mode: regionProxyIpMode
+        });
+        const finalString = finalText;
         if (!finalString) {
             return c.text('Missing config parameter', 400);
         }

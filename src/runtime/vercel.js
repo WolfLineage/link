@@ -12,6 +12,8 @@ export function createVercelRuntime(env = process.env) {
         config: {
             configTtlSeconds: undefined,
             shortLinkTtlSeconds: null,
+            regionProxyIpMap: env.REGION_PROXY_IP_MAP,
+            regionProxyIpMode: env.REGION_PROXY_IP_MODE,
         }
     };
 }

@@ -5,6 +5,7 @@ import { generateRules, getOutbounds, PREDEFINED_RULE_SETS } from '../config/ind
 import { applyKeywordDomains } from '../services/keywordDomainService.js';
 import { applyKeywordEmojiRules, buildEmojiCountryMap } from '../services/keywordEmojiService.js';
 import { applyIpMask } from '../services/ipMaskService.js';
+import { applyRegionProxyIp } from '../services/regionProxyIpService.js';
 
 export class BaseConfigBuilder {
     constructor(inputString, baseConfig, lang, userAgent, groupByCountry = false, includeAutoSelect = true) {
@@ -24,6 +25,8 @@ export class BaseConfigBuilder {
         this.keywordDomains = null;
         this.keywordEmojiRules = null;
         this.ipMaskEnabled = false;
+        this.regionProxyIpMap = null;
+        this.regionProxyIpMode = 'overwrite';
         this.customGroups = [];
         this.groupOverrides = [];
     }
@@ -38,6 +41,11 @@ export class BaseConfigBuilder {
 
     setIpMask(enabled) {
         this.ipMaskEnabled = enabled === true || enabled === 'true';
+    }
+
+    setRegionProxyIpMap(map, mode = 'overwrite') {
+        this.regionProxyIpMap = map;
+        this.regionProxyIpMode = mode === 'append' ? 'append' : 'overwrite';
     }
 
     setKeywordDomains(pools) {
@@ -65,6 +73,10 @@ export class BaseConfigBuilder {
         // Assign domains from keyword pools (before any other name changes).
         customItems = applyKeywordDomains(customItems, this.keywordDomains);
         customItems = applyIpMask(customItems, this.ipMaskEnabled);
+        customItems = applyRegionProxyIp(customItems, this.regionProxyIpMap, {
+            resolveCountry: name => this.resolveCountryFromName(name),
+            mode: this.regionProxyIpMode
+        });
         customItems = applyKeywordEmojiRules(customItems, this.keywordEmojiRules);
         this.addCustomItems(customItems);
         this.addSelectors();
