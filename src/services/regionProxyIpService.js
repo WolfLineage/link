@@ -23,7 +23,7 @@ const PROXYIP_PATTERN = /(?:^|[/?&])proxyip[=.]([^/?&#\s]+)/i;
 const PATH_BASED_TRANSPORTS = new Set(['ws', 'http', 'h2', 'xhttp', 'httpupgrade']);
 
 export function parseRegionProxyIpMap(raw) {
-    if (!raw) return { ...DEFAULT_REGION_PROXY_IP_MAP };
+    if (raw === undefined || raw === null || raw === '') return { ...DEFAULT_REGION_PROXY_IP_MAP };
     if (typeof raw === 'object' && !Array.isArray(raw)) {
         const map = {};
         for (const [code, value] of Object.entries(raw)) {

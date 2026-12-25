@@ -144,4 +144,41 @@ describe('region proxyip assignment through conversion endpoints', () => {
         const clashYaml = yaml.load(await res.text());
         expect(clashYaml.proxies[0]['ws-opts'].path).toBe('/ws?ed=2560');
     });
+
+    it('accepts panel-provided regionProxyIp and regionProxyIpMode on /sub, /clash and /xray', async () => {
+        const app = createTestApp();
+        const link = vlessLink('[HK] Node 1', '/ws/proxyip=global.example.com?ed=2560');
+        const params = {
+            regionProxyIp: 'HK=hk-panel.example.com:443',
+            regionProxyIpMode: 'append'
+        };
+
+        const appendRes = await app.request(subUrl({ target: 'clash', url: link, ...params }));
+        expect(appendRes.status).toBe(200);
+        expect(yaml.load(await appendRes.text()).proxies[0]['ws-opts'].path)
+            .toBe('/ws/proxyip=global.example.com?ed=2560');
+
+        const overwriteRes = await app.request(`http://localhost/clash?${new URLSearchParams({
+            config: link, regionProxyIp: 'HK=hk-panel.example.com:443'
+        })}`);
+        expect(overwriteRes.status).toBe(200);
+        expect(yaml.load(await overwriteRes.text()).proxies[0]['ws-opts'].path)
+            .toBe('/ws/proxyip=hk-panel.example.com:443?ed=2560');
+
+        const xrayRes = await app.request(`http://localhost/xray?${new URLSearchParams({
+            config: link, ...params
+        })}`);
+        expect(xrayRes.status).toBe(200);
+        const { decodeBase64 } = await import('../src/utils.js');
+        expect(decodeBase64(await xrayRes.text())).toContain('global.example.com');
+    });
+
+    it('forwards regionProxyIp from the /subconverter config URL', async () => {
+        const app = createTestApp();
+        const configUrl = `http://localhost/subconverter?regionProxyIp=${encodeURIComponent('HK=hk-cfg.example.com')}`;
+        const res = await app.request(subUrl({ target: 'clash', url: vlessLink('[HK] Node 1'), config: configUrl }));
+        expect(res.status).toBe(200);
+        expect(yaml.load(await res.text()).proxies[0]['ws-opts'].path)
+            .toBe(`/ws/proxyip=hk-cfg.example.com?ed=2560`);
+    });
 });

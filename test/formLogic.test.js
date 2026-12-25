@@ -46,4 +46,16 @@ describe('formLogic toString fix', () => {
     expect(data.keywordEmojiRows).toMatchObject([{ keyword: 'JP', emoji: '🇯🇵', mode: 'replace' }]);
     expect(data.keywordDomainRows).toMatchObject([{ keyword: 'HK', domains: 'hk-1.pages.dev; hk-2.pages.dev' }]);
   });
+
+  it('includes regionProxyIp settings in snapshots and generated URLs', () => {
+    const fakeWindow = { APP_TRANSLATIONS: {}, PREDEFINED_RULE_SETS: {}, location: { origin: 'https://example.com' }, APP_LANG: 'zh-CN' };
+    const fn = new Function('window', 'document', '(' + formLogicFn.toString() + ')(); return window;');
+    const data = fn(fakeWindow, { querySelector: () => null }).formData();
+
+    data.regionProxyIp = 'HK=hk-panel.example.com';
+    data.regionProxyIpMode = 'append';
+    expect(data._snapshot()).toMatchObject({ regionProxyIp: 'HK=hk-panel.example.com', regionProxyIpMode: 'append' });
+    expect(data.getSubconverterUrl()).toContain('regionProxyIp=HK%3Dhk-panel.example.com');
+    expect(data.getSubconverterUrl()).toContain('regionProxyIpMode=append');
+  });
 });

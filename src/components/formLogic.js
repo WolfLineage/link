@@ -144,6 +144,8 @@ export const formLogicFn = (t) => {
             keywordEmoji: '',
             keywordEmojiRows: [makeEmojiRow()],
             ipMask: false,
+            regionProxyIp: '',
+            regionProxyIpMode: 'overwrite',
             includeAutoSelect: true,
             enableClashUI: false,
             externalController: '',
@@ -200,6 +202,8 @@ export const formLogicFn = (t) => {
                 this.keywordEmoji = localStorage.getItem('keywordEmoji') || '';
                 this.keywordEmojiRows = textToEmojiRows(this.keywordEmoji);
                 this.ipMask = localStorage.getItem('ipMask') === 'true';
+                this.regionProxyIp = localStorage.getItem('regionProxyIp') || '';
+                this.regionProxyIpMode = localStorage.getItem('regionProxyIpMode') === 'append' ? 'append' : 'overwrite';
                 this.includeAutoSelect = localStorage.getItem('includeAutoSelect') !== 'false';
                 this.enableClashUI = localStorage.getItem('enableClashUI') === 'true';
                 this.externalController = localStorage.getItem('externalController') || '';
@@ -272,6 +276,8 @@ export const formLogicFn = (t) => {
                 this.$watch('keywordEmoji', val => localStorage.setItem('keywordEmoji', val));
                 this.$watch('keywordEmojiRows', val => { if (!this._restoringPreset) this.keywordEmoji = emojiRowsToText(val); }, { deep: true });
                 this.$watch('ipMask', val => localStorage.setItem('ipMask', val));
+                this.$watch('regionProxyIp', val => localStorage.setItem('regionProxyIp', val));
+                this.$watch('regionProxyIpMode', val => localStorage.setItem('regionProxyIpMode', val));
                 this.$watch('selectedPredefinedRule', val => localStorage.setItem('selectedPredefinedRule', val));
                 this.$watch('selectedRules', val => localStorage.setItem('selectedRules', JSON.stringify(val)), { deep: true });
                 this.$watch('includeAutoSelect', val => localStorage.setItem('includeAutoSelect', val));
@@ -292,7 +298,7 @@ export const formLogicFn = (t) => {
 
                 // Auto-save current preset whenever a config field changes.
                 const presetFields = [
-                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'keywordDomainRows', 'keywordEmojiRows',
+                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'regionProxyIp', 'regionProxyIpMode', 'keywordDomainRows', 'keywordEmojiRows',
                     'includeAutoSelect', 'enableClashUI', 'externalController', 'externalUiDownloadUrl',
                     'configType', 'configEditor', 'customUA', 'customShortCode',
                     'selectedPredefinedRule', 'selectedRules'
@@ -322,6 +328,8 @@ export const formLogicFn = (t) => {
                     keywordDomainRows: JSON.parse(JSON.stringify(this.keywordDomainRows || [])),
                     keywordEmojiRows: JSON.parse(JSON.stringify(this.keywordEmojiRows || [])),
                     ipMask: this.ipMask,
+                    regionProxyIp: this.regionProxyIp,
+                    regionProxyIpMode: this.regionProxyIpMode,
                     includeAutoSelect: this.includeAutoSelect,
                     enableClashUI: this.enableClashUI,
                     externalController: this.externalController,
@@ -346,7 +354,7 @@ export const formLogicFn = (t) => {
             _applySnapshot(snap) {
                 if (!snap) return;
                 const fields = [
-                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'keywordDomainRows', 'keywordEmojiRows',
+                    'input', 'groupByCountry', 'keywordDomains', 'keywordEmoji', 'ipMask', 'regionProxyIp', 'regionProxyIpMode', 'keywordDomainRows', 'keywordEmojiRows',
                     'includeAutoSelect', 'enableClashUI', 'externalController', 'externalUiDownloadUrl',
                     'configType', 'configEditor', 'customUA', 'customShortCode',
                     'selectedPredefinedRule', 'selectedRules'
@@ -530,6 +538,8 @@ export const formLogicFn = (t) => {
                     params.append('keywordEmoji', keywordEmojiText);
                 }
                 if (this.ipMask) params.append('ipMask', 'true');
+                if (this.regionProxyIp) params.append('regionProxyIp', this.regionProxyIp);
+                if (this.regionProxyIpMode === 'append') params.append('regionProxyIpMode', 'append');
 
                 // Include lang parameter so subconverter gets correct group names
                 const appLang = window.APP_LANG || 'zh-CN';
@@ -700,6 +710,8 @@ export const formLogicFn = (t) => {
                     if (keywordDomainsText) params.append('keywordDomains', keywordDomainsText);
                     if (keywordEmojiText) params.append('keywordEmoji', keywordEmojiText);
                     if (this.ipMask) params.append('ipMask', 'true');
+                    if (this.regionProxyIp) params.append('regionProxyIp', this.regionProxyIp);
+                    if (this.regionProxyIpMode === 'append') params.append('regionProxyIpMode', 'append');
                     if (!this.includeAutoSelect) params.append('include_auto_select', 'false');
                     if (this.enableClashUI) params.append('enable_clash_ui', 'true');
                     if (this.externalController) params.append('external_controller', this.externalController);
@@ -972,6 +984,8 @@ export const formLogicFn = (t) => {
                 if (params.has('keywordDomains')) { this.keywordDomains = params.get('keywordDomains') || ''; this.keywordDomainRows = textToDomainRows(this.keywordDomains); }
                 if (params.has('keywordEmoji')) { this.keywordEmoji = params.get('keywordEmoji') || ''; this.keywordEmojiRows = textToEmojiRows(this.keywordEmoji); }
                 if (params.has('ipMask')) this.ipMask = params.get('ipMask') === 'true';
+                if (params.has('regionProxyIp')) this.regionProxyIp = params.get('regionProxyIp') || '';
+                if (params.has('regionProxyIpMode')) this.regionProxyIpMode = params.get('regionProxyIpMode') === 'append' ? 'append' : 'overwrite';
                 this.includeAutoSelect = params.get('include_auto_select') !== 'false';
                 this.enableClashUI = params.get('enable_clash_ui') === 'true';
 

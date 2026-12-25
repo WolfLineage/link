@@ -48,7 +48,7 @@ function readRuleParams(config) {
     try {
         const url = new URL(config);
         const result = {};
-        for (const key of ['selectedRules', 'customRules', 'group_by_country', 'include_auto_select', 'lang', 'keywordEmoji', 'keywordDomains', 'ipMask', 'customGroups', 'groupOverrides']) {
+        for (const key of ['selectedRules', 'customRules', 'group_by_country', 'include_auto_select', 'lang', 'keywordEmoji', 'keywordDomains', 'ipMask', 'customGroups', 'groupOverrides', 'regionProxyIp', 'regionProxyIpMode']) {
             const value = url.searchParams.get(key);
             if (value !== null) result[key] = value;
         }
@@ -110,6 +110,10 @@ export function createSubconverterCompat({ app }) {
         if (groupOverrides) internalUrl.searchParams.set('groupOverrides', groupOverrides);
         const groupByCountry = c.req.query('group_by_country');
         if (groupByCountry) internalUrl.searchParams.set('group_by_country', groupByCountry);
+        const regionProxyIp = c.req.query('regionProxyIp');
+        if (regionProxyIp) internalUrl.searchParams.set('regionProxyIp', regionProxyIp);
+        const regionProxyIpMode = c.req.query('regionProxyIpMode');
+        if (regionProxyIpMode) internalUrl.searchParams.set('regionProxyIpMode', regionProxyIpMode);
 
         const lang = c.req.query('lang') || c.get('lang');
         if (lang) internalUrl.searchParams.set('lang', lang);

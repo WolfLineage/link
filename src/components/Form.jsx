@@ -293,6 +293,20 @@ export const Form = (props) => {
               </label>
               <p class="text-xs text-gray-500 dark:text-gray-400 -mt-2">开启后把节点公网 IP 转为 &lt;hex&gt;.g06.sslip.io 域名（连接目标不变），替代 VPS 端的劫持。</p>
 
+              <div class="p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30">
+                <label class="flex items-center gap-2 mb-2">
+                  <i class="fas fa-map-marker-alt text-gray-400"></i>
+                  <span class="font-medium text-gray-700 dark:text-gray-300">地区 ProxyIP 路径分配</span>
+                </label>
+                <textarea x-model="regionProxyIp" rows="6" placeholder="HK=hk.ddns.voxy.cc.cd&#10;SG=sg.ddns.voxy.cc.cd&#10;US=us.ddns.voxy.cc.cd:443" class="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 font-mono text-xs focus:ring-2 focus:ring-primary-500 focus:border-transparent"></textarea>
+                <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">每行 <code>地区=ProxyIP域名</code>，留空则使用默认映射（HK/SG/US/JP/KR/TW → &lt;小写地区&gt;.ddns.voxy.cc.cd）。按节点名称中的地区写入 EDT 路径 <code>proxyip=</code>。</p>
+                <div class="mt-2 flex items-center gap-2">
+                  <span class="text-xs text-gray-500 dark:text-gray-400">已有 proxyip 时：</span>
+                  <button type="button" class="px-2.5 py-1 rounded border text-xs" x-bind:class="regionProxyIpMode === 'overwrite' ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400' : 'border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-400'" x-on:click="regionProxyIpMode = 'overwrite'">覆盖 overwrite</button>
+                  <button type="button" class="px-2.5 py-1 rounded border text-xs" x-bind:class="regionProxyIpMode === 'append' ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400' : 'border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-400'" x-on:click="regionProxyIpMode = 'append'">仅缺失时追加 append</button>
+                </div>
+              </div>
+
               <label class="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/30 hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors cursor-pointer">
                 <span class="font-medium text-gray-700 dark:text-gray-300">{t('includeAutoSelect')}</span>
                 <div class="relative inline-flex items-center cursor-pointer">

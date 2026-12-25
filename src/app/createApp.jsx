@@ -29,9 +29,23 @@ const DEFAULT_USER_AGENT = 'curl/7.74.0';
 
 export function createApp(bindings = {}) {
     const runtime = normalizeRuntime(bindings);
-    const regionProxyIpMap = parseRegionProxyIpMap(runtime.config.regionProxyIpMap);
-    const regionProxyIpMode = runtime.config.regionProxyIpMode === 'append' ? 'append' : 'overwrite';
-    const setRegionProxyIp = (builder) => builder.setRegionProxyIpMap(regionProxyIpMap, regionProxyIpMode);
+    const defaultRegionProxyIpMap = parseRegionProxyIpMap(runtime.config.regionProxyIpMap);
+    const defaultRegionProxyIpMode = runtime.config.regionProxyIpMode === 'append' ? 'append' : 'overwrite';
+    const resolveRegionProxyIp = (c) => {
+        const rawMap = c.req.query('regionProxyIp');
+        const map = rawMap === undefined || rawMap === null
+            ? defaultRegionProxyIpMap
+            : parseRegionProxyIpMap(rawMap);
+        const rawMode = c.req.query('regionProxyIpMode');
+        const mode = rawMode === 'append' || rawMode === 'overwrite'
+            ? rawMode
+            : defaultRegionProxyIpMode;
+        return { map, mode };
+    };
+    const setRegionProxyIp = (builder, c) => {
+        const { map, mode } = resolveRegionProxyIp(c);
+        builder.setRegionProxyIpMap(map, mode);
+    };
     const services = {
         shortLinks: runtime.kv ? new ShortLinkService(runtime.kv, { shortLinkTtlSeconds: runtime.config.shortLinkTtlSeconds }) : null,
         configStorage: runtime.kv ? new ConfigStorageService(runtime.kv, { configTtlSeconds: runtime.config.configTtlSeconds }) : null
@@ -128,7 +142,7 @@ export function createApp(bindings = {}) {
             builder.setCustomGroups(parseCustomGroups(c.req.query('customGroups')));
             builder.setGroupOverrides(parseGroupOverrides(c.req.query('groupOverrides')));
             builder.setIpMask(c.req.query('ipMask'));
-            setRegionProxyIp(builder);
+            setRegionProxyIp(builder, c);
             await builder.build();
             const userinfo = builder.getSubscriptionUserinfo();
             if (userinfo) {
@@ -182,7 +196,7 @@ export function createApp(bindings = {}) {
             builder.setCustomGroups(parseCustomGroups(c.req.query('customGroups')));
             builder.setGroupOverrides(parseGroupOverrides(c.req.query('groupOverrides')));
             builder.setIpMask(c.req.query('ipMask'));
-            setRegionProxyIp(builder);
+            setRegionProxyIp(builder, c);
             await builder.build();
             const userinfo = builder.getSubscriptionUserinfo();
             const headers = { 'Content-Type': 'text/yaml; charset=utf-8' };
@@ -231,7 +245,7 @@ export function createApp(bindings = {}) {
             builder.setCustomGroups(parseCustomGroups(c.req.query('customGroups')));
             builder.setGroupOverrides(parseGroupOverrides(c.req.query('groupOverrides')));
             builder.setIpMask(c.req.query('ipMask'));
-            setRegionProxyIp(builder);
+            setRegionProxyIp(builder, c);
             builder.setSubscriptionUrl(c.req.url);
             await builder.build();
 
@@ -334,6 +348,7 @@ export function createApp(bindings = {}) {
         const ipMaskEnabled = c.req.query('ipMask') === 'true';
         let finalText = applyIpMaskToUriText(finalProxyList.join('\n'), ipMaskEnabled);
         const emojiCountryMap = buildEmojiCountryMap(parseKeywordEmojiRules(c.req.query('keywordEmoji')));
+        const { map: regionProxyIpMap, mode: regionProxyIpMode } = resolveRegionProxyIp(c);
         finalText = applyRegionProxyIpToUriText(finalText, regionProxyIpMap, {
             resolveCountry: name => {
                 for (const [emoji, info] of Object.entries(emojiCountryMap)) {
