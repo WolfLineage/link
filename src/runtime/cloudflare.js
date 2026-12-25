@@ -6,6 +6,8 @@ export function createCloudflareRuntime(env) {
         assetFetcher: env?.ASSETS ? (request) => env.ASSETS.fetch(request) : null,
         logger: console,
         config: {
+            regionProxyIpMap: env?.REGION_PROXY_IP_MAP,
+            regionProxyIpMode: env?.REGION_PROXY_IP_MODE
         }
     };
 }

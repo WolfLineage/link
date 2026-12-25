@@ -13,6 +13,8 @@
  * @typedef {Object} RuntimeConfig
  * @property {number} [configTtlSeconds]
  * @property {number} [shortLinkTtlSeconds]
+ * @property {Record<string,string>|string} [regionProxyIpMap]
+ * @property {'overwrite'|'append'} [regionProxyIpMode]
  */
 
 /**
@@ -41,6 +43,8 @@ export function normalizeRuntime(runtime = {}) {
         config: {
             configTtlSeconds: runtime.config?.configTtlSeconds ?? DEFAULTS.configTtlSeconds,
             shortLinkTtlSeconds: runtime.config?.shortLinkTtlSeconds ?? null,
+            regionProxyIpMap: runtime.config?.regionProxyIpMap,
+            regionProxyIpMode: runtime.config?.regionProxyIpMode,
         }
     };
 }
